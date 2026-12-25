@@ -6,7 +6,6 @@ import {
   Download,
   ChevronRight,
   Shield,
-  Sparkles,
   Rocket,
   PhoneCall,
 } from "lucide-react";
