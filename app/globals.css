@@ -3,54 +3,22 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 
+  --color-background: #050608;
+  --color-surface: #0B0D12;
+  --color-surface-elevated: #12151E;
+  --color-border: rgba(255, 255, 255, 0.08);
   --color-primary: #3B82F6;
-  --color-orbital: #60A5FA;
-  --color-indigo-accent: #6260FF;
-  --color-secondary: #E4E4FF;
-  --color-background: #070E1E;
-  --color-surface: #0D172E;
-  --color-surface-elevated: #13203E;
-  --color-accent: #7C7AFF;
-  --color-textPrimary: #F8FAFC;
-  --color-textSecondary: #94A3B8;
+  --color-orbital: #93C5FD;
+  --color-textPrimary: #F4F4F0;
+  --color-textSecondary: #8A8F98;
   --color-success: #22C55E;
-
-  --animate-aurora: aurora 60s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-
-  @keyframes aurora {
-    from {
-      background-position: 50% 50%, 50% 50%;
-    }
-    to {
-      background-position: 350% 50%, 350% 50%;
-    }
-  }
-
-  @keyframes float {
-    0% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-16px);
-    }
-    100% {
-      transform: translateY(0px);
-    }
-  }
-
-  @keyframes shimmer {
-    100% {
-      transform: translateX(100%);
-    }
-  }
 }
 
 :root {
-  --background: #070E1E;
-  --foreground: #F8FAFC;
+  --background: #050608;
+  --foreground: #F4F4F0;
 }
 
 body {
@@ -62,72 +30,39 @@ h1, h2, h3, h4, .font-display {
   font-family: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Tactile SVG noise */
+.bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Subtle architectural grid */
+.bg-hairline-grid {
+  background-size: 64px 64px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-background);
+  background: #050608;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-surface-elevated);
-  border-radius: 4px;
+  background: #1C202B;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
-}
-
-/* Custom Utilities */
-.glass {
-  background: rgba(13, 23, 46, 0.65);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-panel {
-  background: linear-gradient(145deg, rgba(19, 32, 62, 0.72) 0%, rgba(13, 23, 46, 0.88) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.45);
-}
-
-.text-gradient {
-  background: linear-gradient(135deg, #F8FAFC 0%, #94A3B8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent;
-}
-
-.text-gradient-primary {
-  background: linear-gradient(135deg, #E2E8F0 0%, #60A5FA 45%, #7C7AFF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent;
-}
-
-.bg-aurora {
-  background-image:
-    repeating-linear-gradient(100deg, transparent, transparent 10px, rgba(59, 130, 246, 0.03) 10px, rgba(59, 130, 246, 0.03) 20px),
-    radial-gradient(circle at 10% 10%, rgba(37, 99, 235, 0.18), transparent 48%),
-    radial-gradient(circle at 90% 85%, rgba(98, 96, 255, 0.14), transparent 50%);
-  background-size: 200% 200%;
-}
-
-.bg-starfield {
-  background-image:
-    radial-gradient(1px 1px at 15% 25%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
-    radial-gradient(1px 1px at 45% 15%, rgba(96, 165, 250, 0.4) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 72% 38%, rgba(255, 255, 255, 0.25) 50%, transparent 100%),
-    radial-gradient(1px 1px at 85% 75%, rgba(124, 122, 255, 0.4) 50%, transparent 100%),
-    radial-gradient(1px 1px at 28% 82%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
-  background-size: 320px 320px;
+  background: #3B82F6;
 }
 
 .hide-scrollbar::-webkit-scrollbar {

@@ -2,123 +2,114 @@
 
 import { useState } from "react";
 import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
-import { Download, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 
 const navLinks = [
+  { name: "Playground", href: "#playground" },
   { name: "Features", href: "#features" },
-  { name: "Orbit Room", href: "#orbit-room" },
   { name: "Aurex AI", href: "#ai-assistant" },
-  { name: "Screenshots", href: "#screenshots" },
-  { name: "Gestures", href: "#gestures" },
+  { name: "Screens", href: "#screenshots" },
   { name: "Architecture", href: "#architecture" },
 ];
 
 export default function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
   const { scrollY } = useScroll();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
-    setIsScrolled(latest > 40);
+    setScrolled(latest > 32);
   });
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? "py-3" : "py-5"
-      }`}
+    <motion.header
+      initial={{ y: -24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 pt-4"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div
-          className={`flex items-center justify-between rounded-2xl px-4 sm:px-6 py-3 transition-all duration-300 ${
-            isScrolled || mobileOpen
-              ? "glass shadow-2xl border border-white/10"
-              : "bg-transparent border border-transparent"
-          }`}
-        >
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-primary/25 group-hover:shadow-primary/50 transition-all ring-1 ring-white/15">
-              <img src="/logo.png" alt="Aera Messenger Logo" className="w-full h-full object-cover" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-display font-bold text-xl tracking-tight text-white">Aera</span>
-              <span className="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/15 text-orbital border border-primary/25">
-                v1.0.0
-              </span>
-            </div>
+      <div
+        className={`max-w-6xl mx-auto rounded-2xl px-4 sm:px-5 py-2.5 flex items-center justify-between transition-all duration-300 ${
+          scrolled || open
+            ? "bg-[#0B0D12]/85 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
+            : "bg-transparent border border-transparent"
+        }`}
+      >
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-8 h-8 rounded-lg overflow-hidden ring-1 ring-white/15">
+            <img src="/logo.png" alt="Aera" className="w-full h-full object-cover" />
+          </div>
+          <span className="font-display font-bold text-lg tracking-tight text-[#F4F4F0]">
+            Aera
+          </span>
+          <span className="hidden sm:inline-block font-mono text-[11px] text-[#8A8F98] px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
+            v1.0.0
+          </span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-7">
+          {navLinks.map((link) => (
+            <Link
+              key={link.name}
+              href={link.href}
+              className="text-xs font-medium tracking-wide text-[#8A8F98] hover:text-[#F4F4F0] transition-colors"
+            >
+              {link.name}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
+            className="hidden sm:inline-flex items-center gap-1.5 bg-[#F4F4F0] hover:bg-white text-[#050608] px-4 py-2 rounded-xl font-semibold text-xs transition-transform active:scale-95"
+          >
+            <span>Get APK</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
 
-          {/* Desktop Links */}
-          <div className="hidden lg:flex items-center gap-7">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Toggle menu"
+            className="md:hidden w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-[#F4F4F0]"
+          >
+            {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="md:hidden max-w-6xl mx-auto mt-2 rounded-2xl bg-[#0B0D12]/95 backdrop-blur-xl border border-white/[0.08] p-3 flex flex-col gap-1"
+          >
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 href={link.href}
-                className="text-sm font-medium text-textSecondary hover:text-white transition-colors"
+                onClick={() => setOpen(false)}
+                className="px-3.5 py-2.5 rounded-xl text-sm text-[#8A8F98] hover:text-white hover:bg-white/[0.04]"
               >
                 {link.name}
               </Link>
             ))}
-          </div>
-
-          {/* CTA + Mobile Toggle */}
-          <div className="flex items-center gap-3">
             <Link
               href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
-              className="hidden sm:inline-flex items-center gap-2 bg-primary/20 hover:bg-primary/30 text-white px-5 py-2.5 rounded-full font-medium text-sm transition-all border border-primary/40 hover:border-orbital/60 backdrop-blur-md shadow-lg shadow-primary/15"
+              onClick={() => setOpen(false)}
+              className="mt-1 flex items-center justify-center gap-1.5 bg-[#F4F4F0] text-[#050608] py-2.5 rounded-xl font-semibold text-sm"
             >
-              <Download className="w-4 h-4 text-orbital" />
-              <span>Download APK</span>
+              <span>Download APK (~21 MB)</span>
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
-
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label="Toggle navigation menu"
-              className="lg:hidden w-10 h-10 rounded-xl glass border border-white/10 flex items-center justify-center text-white hover:bg-white/10 transition-colors"
-            >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.2 }}
-              className="lg:hidden mt-2 glass-panel rounded-2xl p-4 border border-white/10 flex flex-col gap-2"
-            >
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-sm font-medium text-textSecondary hover:text-white hover:bg-white/5 transition-colors"
-                >
-                  {link.name}
-                </Link>
-              ))}
-              <Link
-                href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
-                onClick={() => setMobileOpen(false)}
-                className="mt-2 flex items-center justify-center gap-2 bg-primary text-white px-5 py-3 rounded-xl font-semibold text-sm shadow-lg shadow-primary/30"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download APK (~21 MB)</span>
-              </Link>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.header>
   );
 }

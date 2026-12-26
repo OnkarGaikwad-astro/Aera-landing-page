@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Shield,
   Timer,
@@ -16,179 +16,138 @@ import {
 
 const features = [
   {
+    id: "01",
     title: "Vault Mode (E2EE)",
-    badge: "SHA-256 CTR + HMAC",
+    tag: "SHA-256 CTR + HMAC",
     description:
-      "Pure-Dart authenticated symmetric encryption (enc:v1) with per-chat passphrases stored locally in Hive and a monochrome shield toggle right in the AppBar.",
+      "Pure-Dart authenticated symmetric encryption (enc:v1) with per-chat Hive passphrases and a monochrome AppBar shield.",
     icon: Shield,
-    color: "from-blue-500 to-cyan-400",
   },
   {
+    id: "02",
     title: "Vanish Mode",
-    badge: "Offline-Safe TTL",
+    tag: "Offline-Safe TTL",
     description:
-      "Zero-migration ephemeral envelopes with a live 1-second countdown inside each bubble. VanishService purges expired messages even after airplane mode.",
+      "Zero-migration ephemeral envelopes with a live 1-second countdown and automatic VanishService purge on launch or resume.",
     icon: Timer,
-    color: "from-indigo-500 to-purple-500",
   },
   {
+    id: "03",
     title: "Orbit Room — Live Type & Draw",
-    badge: "Realtime Broadcast",
+    tag: "Realtime Broadcast",
     description:
-      "Watch every keystroke appear live or sketch together on a normalized Bezier canvas with 6 swatches, 3 brush widths, 2x PNG export & floating emoji reactions.",
+      "Character-by-character co-typing and normalized 0.0–1.0 Bezier sketching with 6 swatches, 3 widths, eraser & 2x PNG export.",
     icon: Rocket,
-    color: "from-primary to-indigo-accent",
   },
   {
+    id: "04",
     title: "Aurex AI & Vector Search",
-    badge: "Gemini 2.5 + pgvector",
+    tag: "Gemini 2.5 + pgvector",
     description:
-      "Inline @Aurex mentions with Vision & summarized memory, plus 768-dim Cloudflare bge-base-en-v1.5 semantic search with key-accurate jump & highlight.",
+      "Inline @Aurex mentions with Vision & summarized memory, plus 768-dim Cloudflare embeddings for meaning-based message search.",
     icon: Brain,
-    color: "from-violet-500 to-fuchsia-400",
   },
   {
-    title: "Native WebRTC Voice Calling",
-    badge: "HD 48 kHz + TURN",
+    id: "05",
+    title: "WebRTC Voice Calling",
+    tag: "HD 48 kHz + TURN",
     description:
-      "Low-latency 1-to-1 & Group Voice Calls via flutter_webrtc + Metered TURN/STUN, blurred squircle overlay, quick-reply decline & background FCM popups.",
+      "1-to-1 & Group Voice Calls via flutter_webrtc + Metered TURN/STUN, squircle overlay, quick-reply decline & FCM call popups.",
     icon: PhoneCall,
-    color: "from-emerald-400 to-teal-500",
   },
   {
+    id: "06",
     title: "Live Reactions & Timestamps",
-    badge: "Spring Pill Bar",
+    tag: "Curves.easeOutBack",
     description:
-      "Double-tap any bubble for a floating reaction bar synced over Realtime Broadcast & Hive. Tap any bubble to reveal its timestamp with zero overlap.",
+      "Double-tap floating reaction pill bar synced over Broadcast & Hive. Tap any bubble to reveal its timestamp with zero overlap.",
     icon: Heart,
-    color: "from-rose-500 to-pink-500",
   },
   {
+    id: "07",
     title: "Scheduled Messages",
-    badge: "Long-Press Send",
+    tag: "Long-Press Send",
     description:
-      "Long-press the Send button to schedule any message for later delivery. Stored locally in Hive with a live manage banner and native scheduled bubbles.",
+      "Long-press Send to schedule messages for later delivery, stored in Hive with a live manage banner and native scheduled bubbles.",
     icon: Clock,
-    color: "from-amber-400 to-orange-500",
   },
   {
+    id: "08",
     title: "Paper Plane Pull-to-Refresh",
-    badge: "24-Segment Bezier",
+    tag: "24-Segment Bezier",
     description:
-      "Custom-painted Paper Plane pull-to-refresh with escalating haptic pulse cadence (190ms to 65ms), rubber-band tilt, and a full-screen contrail flyover.",
+      "Escalating haptic cadence (190ms to 65ms) on pull with a full-screen tapering ribbon contrail flyover across your contacts.",
     icon: Send,
-    color: "from-sky-400 to-blue-600",
   },
   {
+    id: "09",
     title: "Custom Wallpapers & Clean UI",
-    badge: "Keyboard-Locked",
+    tag: "Keyboard-Locked",
     description:
-      "7 cosmic presets (Planet, Cosmos, Teal, Aurora, Noir, Dusk) plus gallery images with automatic legibility scrim, keyboard-locked rendering & 820px+ split-pane.",
+      "7 cosmic presets plus gallery images with automatic legibility scrim, keyboard-locked rendering & 820px+ desktop split-pane.",
     icon: Palette,
-    color: "from-cyan-400 to-indigo-400",
   },
   {
+    id: "10",
     title: "Offline-First Sync & Slim Strip",
-    badge: "Hive + SyncQueue",
+    tag: "Hive + SyncQueue",
     description:
-      "Instant cold starts via Hive local cache, ordered SyncQueueService outbox retries, and an auto-hide NetworkStatusStrip that vanishes once synced.",
+      "Instant cold starts via Hive cache, ordered SyncQueueService retries, and an auto-hide NetworkStatusStrip that vanishes once synced.",
     icon: WifiOff,
-    color: "from-slate-400 to-blue-400",
   },
 ];
 
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.06,
-    },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: "spring",
-      stiffness: 110,
-      damping: 16,
-    },
-  },
-};
-
 export default function Features() {
   return (
-    <section id="features" className="relative py-28 bg-background overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-primary/5 rounded-full blur-[160px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.55 }}
-          >
-            <span className="inline-block text-xs font-semibold text-orbital tracking-widest uppercase mb-3 px-3 py-1 rounded-full bg-primary/10 border border-primary/20">
-              Flagship Features
-            </span>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-white mb-5">
-              Zero Bloat. <span className="text-gradient-primary">Every Detail Engineered.</span>
-            </h2>
-            <p className="text-lg text-textSecondary">
-              Built in Flutter &amp; Dart 3.8+ with custom painters, Hive offline persistence, and Supabase Realtime — all inside a ~21 MB split-ABI APK.
-            </p>
-          </motion.div>
+    <section id="features" className="relative py-24 sm:py-32 border-t border-white/[0.06]">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-2xl mb-14">
+          <p className="font-mono text-xs tracking-[0.16em] text-[#3B82F6] uppercase mb-3">
+            02 / Capabilities
+          </p>
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#F4F4F0] mb-4">
+            Built without bloat.
+          </h2>
+          <p className="text-base sm:text-lg text-[#8A8F98]">
+            Every feature engineered directly in Dart &amp; Flutter — no heavy wrappers,
+            compiled to a ~21 MB split-per-ABI Android APK.
+          </p>
         </div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"
-        >
-          {features.map((feature, index) => {
+        <div className="grid md:grid-cols-2 border-t border-l border-white/[0.08]">
+          {features.map((feature, idx) => {
             const Icon = feature.icon;
             return (
               <motion.div
-                key={feature.title}
-                variants={itemVariants}
-                className={`group relative glass p-7 rounded-3xl transition-all duration-300 hover:shadow-[0_0_40px_-15px_rgba(59,130,246,0.35)] hover:-translate-y-1.5 border border-white/5 hover:border-primary/35 overflow-hidden ${
-                  index === 9 ? "sm:col-span-2 lg:col-span-1" : ""
-                }`}
+                key={feature.id}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.35, delay: (idx % 2) * 0.06 }}
+                className="group p-6 sm:p-8 border-r border-b border-white/[0.08] bg-[#050608] hover:bg-[#0B0D12] transition-colors"
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.04] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between gap-3 mb-5">
-                    <div
-                      className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${feature.color} p-[1px] shadow-lg`}
-                    >
-                      <div className="w-full h-full bg-surface rounded-2xl flex items-center justify-center">
-                        <Icon className="w-5 h-5 text-white" />
-                      </div>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-[#8A8F98]">{feature.id}</span>
+                    <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center group-hover:border-[#3B82F6]/40 transition-colors">
+                      <Icon className="w-4 h-4 text-[#F4F4F0] group-hover:text-[#93C5FD] transition-colors" />
                     </div>
-                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-textSecondary">
-                      {feature.badge}
-                    </span>
                   </div>
-
-                  <h3 className="font-display text-xl font-semibold text-white mb-2.5">
-                    {feature.title}
-                  </h3>
-                  <p className="text-sm text-textSecondary leading-relaxed">
-                    {feature.description}
-                  </p>
+                  <span className="font-mono text-[11px] text-[#8A8F98] px-2 py-0.5 rounded bg-white/[0.03] border border-white/[0.06]">
+                    {feature.tag}
+                  </span>
                 </div>
+
+                <h3 className="font-display text-xl font-semibold text-[#F4F4F0] mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-sm text-[#8A8F98] leading-relaxed">
+                  {feature.description}
+                </p>
               </motion.div>
             );
           })}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

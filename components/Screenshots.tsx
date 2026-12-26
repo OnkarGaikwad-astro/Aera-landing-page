@@ -2,60 +2,37 @@
 
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Home,
-  MessageSquare,
-  Sparkles,
-  Type,
-  PenTool,
-  Settings,
-  ArrowLeft,
-  ArrowRight,
-  X,
-  Maximize2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, X, Maximize2 } from "lucide-react";
 
 const screens = [
   {
     name: "Home & Paper Plane Refresh",
-    icon: Home,
-    color: "from-blue-500 to-cyan-400",
-    desc: "Custom wallpapers, meaning search chips & live previews.",
+    caption: "Custom wallpapers, meaning search chips & live previews",
     image: "/screenshots/home_latest.png",
   },
   {
     name: "1-to-1 Chat & @Aurex",
-    icon: MessageSquare,
-    color: "from-primary to-indigo-accent",
-    desc: "Inline @Aurex, link cards, Vault Mode & live reactions.",
+    caption: "Inline @Aurex, link cards, Vault & live reactions",
     image: "/screenshots/chat_latest.png",
   },
   {
     name: "Aurex AI Assistant",
-    icon: Sparkles,
-    color: "from-violet-500 to-fuchsia-400",
-    desc: "Dedicated AI chat with summarized conversation memory.",
+    caption: "Dedicated AI chat with summarized conversation memory",
     image: "/screenshots/aurex_latest.png",
   },
   {
     name: "Orbit Room — Live Type",
-    icon: Type,
-    color: "from-sky-400 to-blue-600",
-    desc: "Character-by-character typing over Supabase Realtime Broadcast.",
+    caption: "Character-by-character typing over Realtime Broadcast",
     image: "/screenshots/live_type_latest.png",
   },
   {
     name: "Orbit Room — Live Draw",
-    icon: PenTool,
-    color: "from-emerald-400 to-teal-500",
-    desc: "Normalized Bezier canvas, BlendMode.clear eraser & 2x PNG export.",
+    caption: "Normalized Bezier canvas, eraser & 2x PNG export",
     image: "/screenshots/live_draw_latest.png",
   },
   {
     name: "Settings & Wallpapers",
-    icon: Settings,
-    color: "from-amber-400 to-orange-500",
-    desc: "AI context, call quality (48 kHz), vanish & wallpaper controls.",
+    caption: "AI context, call quality (48 kHz), vanish & wallpaper controls",
     image: "/screenshots/settings_latest.png",
   },
 ];
@@ -67,109 +44,84 @@ export default function Screenshots() {
   const scroll = (dir: "left" | "right") => {
     if (containerRef.current) {
       containerRef.current.scrollBy({
-        left: dir === "right" ? 340 : -340,
+        left: dir === "right" ? 320 : -320,
         behavior: "smooth",
       });
     }
   };
 
   return (
-    <section id="screenshots" className="relative py-28 bg-surface/40 border-y border-white/5 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          className="max-w-2xl"
-        >
-          <span className="inline-block text-xs font-semibold text-orbital tracking-widest uppercase mb-3 px-3 py-1 rounded-full bg-primary/10 border border-primary/20">
-            Real Device Captures
-          </span>
-          <h2 className="font-display text-4xl md:text-5xl font-bold text-white mb-4">
-            A Glimpse Inside <span className="text-gradient-primary">Aera</span>
-          </h2>
-          <p className="text-lg text-textSecondary">
-            Captured directly from Android via <code className="text-orbital font-mono text-sm">adb</code>. Click any screen to inspect it full-size.
+    <section id="screenshots" className="relative py-24 sm:py-32 border-t border-white/[0.06]">
+      <div className="max-w-6xl mx-auto px-6 mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div>
+          <p className="font-mono text-xs tracking-[0.16em] text-[#3B82F6] uppercase mb-3">
+            04 / Device Captures
           </p>
-        </motion.div>
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#F4F4F0]">
+            Captured straight from Android.
+          </h2>
+        </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => scroll("left")}
-            aria-label="Scroll screenshots left"
-            className="flex items-center justify-center w-11 h-11 rounded-full glass hover:bg-white/10 transition-colors border border-white/10"
+            aria-label="Scroll left"
+            className="w-10 h-10 rounded-xl bg-[#0B0D12] border border-white/[0.08] hover:border-white/25 flex items-center justify-center text-[#F4F4F0] transition-colors"
           >
-            <ArrowLeft className="w-5 h-5 text-white" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => scroll("right")}
-            aria-label="Scroll screenshots right"
-            className="flex items-center justify-center w-11 h-11 rounded-full glass hover:bg-white/10 transition-colors border border-white/10"
+            aria-label="Scroll right"
+            className="w-10 h-10 rounded-xl bg-[#0B0D12] border border-white/[0.08] hover:border-white/25 flex items-center justify-center text-[#F4F4F0] transition-colors"
           >
-            <ArrowRight className="w-5 h-5 text-white" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <div className="relative w-full">
-        <div className="absolute top-0 bottom-0 left-0 w-6 md:w-24 bg-gradient-to-r from-background/90 to-transparent z-10 pointer-events-none" />
-        <div className="absolute top-0 bottom-0 right-0 w-6 md:w-24 bg-gradient-to-l from-background/90 to-transparent z-10 pointer-events-none" />
+      <div
+        ref={containerRef}
+        className="flex gap-6 overflow-x-auto px-6 md:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] pb-6 snap-x snap-mandatory hide-scrollbar"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
+        {screens.map((screen, index) => (
+          <motion.div
+            key={screen.name}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.4, delay: index * 0.05 }}
+            onClick={() => setSelected(screen)}
+            className="snap-center shrink-0 w-[250px] sm:w-[275px] group cursor-pointer"
+          >
+            <div className="relative h-[510px] sm:h-[550px] rounded-[2.2rem] border-[5px] border-[#1A1E29] bg-[#0B0D12] overflow-hidden transition-transform duration-300 group-hover:-translate-y-2 ring-1 ring-white/[0.06] group-hover:ring-white/20">
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-3.5 bg-black rounded-full z-20" />
+              <img
+                src={screen.image}
+                alt={screen.name}
+                className="w-full h-full object-cover object-top"
+              />
+              <div className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/60 backdrop-blur border border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                <Maximize2 className="w-3.5 h-3.5 text-white" />
+              </div>
+            </div>
 
-        <div
-          ref={containerRef}
-          className="flex gap-7 overflow-x-auto px-6 md:px-24 pb-8 pt-4 snap-x snap-mandatory hide-scrollbar"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-        >
-          {screens.map((screen, index) => {
-            const Icon = screen.icon;
-            return (
-              <motion.div
-                key={screen.name}
-                initial={{ opacity: 0, scale: 0.94 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.45, delay: index * 0.06 }}
-                onClick={() => setSelected(screen)}
-                className="snap-center shrink-0 w-[260px] sm:w-[290px] group cursor-pointer"
-              >
-                {/* Device Frame */}
-                <div className="relative h-[540px] sm:h-[580px] rounded-[2.4rem] border-[6px] border-surface-elevated bg-surface shadow-2xl overflow-hidden transition-all duration-300 group-hover:-translate-y-2.5 group-hover:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.45)] ring-1 ring-white/10">
-                  <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black/90 rounded-full z-20" />
-                  <img
-                    src={screen.image}
-                    alt={screen.name}
-                    className="w-full h-full object-cover object-top"
-                  />
-
-                  {/* Subtle zoom icon on hover */}
-                  <div className="absolute top-4 right-4 w-8 h-8 rounded-full glass border border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-30">
-                    <Maximize2 className="w-4 h-4 text-white" />
-                  </div>
-                </div>
-
-                {/* Caption below frame */}
-                <div className="mt-4 px-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className={`w-6 h-6 rounded-lg bg-gradient-to-br ${screen.color} flex items-center justify-center`}>
-                      <Icon className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <h3 className="font-display font-semibold text-white text-base">
-                      {screen.name}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-textSecondary leading-relaxed">
-                    {screen.desc}
-                  </p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+            <div className="mt-4 px-1">
+              <h3 className="font-display font-semibold text-[#F4F4F0] text-sm">
+                {screen.name}
+              </h3>
+              <p className="text-xs text-[#8A8F98] mt-1 leading-relaxed">
+                {screen.caption}
+              </p>
+            </div>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Lightbox Modal */}
+      {/* Lightbox */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -177,35 +129,35 @@ export default function Screenshots() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelected(null)}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
+              exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-md w-full glass-panel rounded-3xl p-4 border border-white/15 shadow-2xl"
+              className="relative max-w-sm w-full bg-[#0B0D12] border border-white/15 rounded-3xl p-4 shadow-2xl"
             >
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                aria-label="Close preview"
-                className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-surface-elevated border border-white/15 flex items-center justify-center text-white hover:bg-primary transition-colors z-10"
+                aria-label="Close"
+                className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#1A1E29] border border-white/15 flex items-center justify-center text-white hover:bg-[#3B82F6] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="rounded-2xl overflow-hidden bg-background max-h-[75vh]">
+              <div className="rounded-2xl overflow-hidden bg-[#050608] max-h-[75vh]">
                 <img
                   src={selected.image}
                   alt={selected.name}
                   className="w-full h-full object-contain max-h-[75vh] mx-auto"
                 />
               </div>
-              <div className="mt-4 text-center px-2">
-                <h4 className="font-display font-bold text-white text-lg">
+              <div className="mt-3 text-center">
+                <h4 className="font-display font-semibold text-[#F4F4F0] text-base">
                   {selected.name}
                 </h4>
-                <p className="text-sm text-textSecondary mt-1">{selected.desc}</p>
+                <p className="text-xs text-[#8A8F98] mt-1">{selected.caption}</p>
               </div>
             </motion.div>
           </motion.div>

@@ -1,227 +1,149 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Download,
-  ChevronRight,
-  Shield,
-  Rocket,
-  PhoneCall,
-} from "lucide-react";
+import { useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { Download, ArrowDown } from "lucide-react";
 import Link from "next/link";
 
-const heroScreens = [
-  {
-    id: "chat",
-    label: "1-to-1 Chat & @Aurex",
-    src: "/screenshots/chat_latest.png",
-  },
-  {
-    id: "home",
-    label: "Home & Paper Plane",
-    src: "/screenshots/home_latest.png",
-  },
-  {
-    id: "draw",
-    label: "Orbit Room Draw",
-    src: "/screenshots/live_draw_latest.png",
-  },
-];
-
-const techPills = [
-  "Flutter 3.x",
-  "Supabase + pgvector",
-  "WebRTC Voice",
-  "Gemini 2.5 Flash",
-  "~21 MB Split-ABI",
-];
-
 export default function Hero() {
-  const [activeScreen, setActiveScreen] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+
+  // Scroll-linked parallax for the 3-phone editorial fan
+  const leftX = useTransform(scrollYProgress, [0, 1], [0, -70]);
+  const leftRotate = useTransform(scrollYProgress, [0, 1], [-9, -15]);
+  const rightX = useTransform(scrollYProgress, [0, 1], [0, 70]);
+  const rightRotate = useTransform(scrollYProgress, [0, 1], [9, 15]);
+  const centerY = useTransform(scrollYProgress, [0, 1], [0, -35]);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center pt-28 pb-20 overflow-hidden">
-      {/* Cosmic Background */}
-      <div className="absolute inset-0 w-full h-full bg-background z-0">
-        <div className="absolute inset-0 bg-starfield opacity-70" />
-        <div className="absolute inset-0 bg-aurora opacity-45 animate-[aurora_60s_linear_infinite]" />
+    <section
+      ref={sectionRef}
+      className="relative pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden bg-hairline-grid"
+    >
+      {/* Subtle radial vignette over grid */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_20%,rgba(59,130,246,0.12),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#050608] to-transparent" />
 
-        {/* Orbital Glows */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[720px] bg-primary/15 rounded-full blur-[140px] mix-blend-screen pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 w-[480px] h-[480px] bg-indigo-accent/15 rounded-full blur-[120px] mix-blend-screen pointer-events-none" />
-
-        {/* Subtle Orbital Rings */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] rounded-full border border-white/[0.03] pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1250px] h-[1250px] rounded-full border border-primary/[0.04] pointer-events-none" />
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-12 lg:gap-10 items-center z-10 w-full">
-        {/* Left: Text Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, ease: "easeOut" }}
-          className="lg:col-span-7 flex flex-col gap-6 text-center lg:text-left"
-        >
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass border border-primary/30 w-fit mx-auto lg:mx-0">
-            <span className="flex h-2 w-2 rounded-full bg-orbital animate-pulse" />
-            <span className="text-xs font-semibold text-orbital uppercase tracking-widest">
-              Across Space &amp; Time &bull; Android &amp; Web
+      <div className="max-w-6xl mx-auto px-6 relative z-10">
+        {/* Top Editorial Copy */}
+        <div className="max-w-3xl mx-auto text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] mb-7"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
+            <span className="font-mono text-[11px] tracking-[0.16em] text-[#8A8F98] uppercase">
+              Flutter 3.x &middot; Supabase &middot; WebRTC &middot; Gemini 2.5
             </span>
-          </div>
+          </motion.div>
 
-          <h1 className="font-display text-5xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight text-white leading-[1.06]">
-            Messaging Reimagined <br className="hidden sm:block" />
-            <span className="text-gradient-primary">Across Space &amp; Time</span>
+          <h1 className="font-display text-5xl sm:text-7xl lg:text-[5.25rem] font-bold tracking-[-0.04em] leading-[0.95] text-[#F4F4F0] mb-6">
+            <span className="block overflow-hidden">
+              <motion.span
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="block"
+              >
+                Across Space
+              </motion.span>
+            </span>
+            <span className="block overflow-hidden">
+              <motion.span
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="block text-[#93C5FD]"
+              >
+                &amp; Time.
+              </motion.span>
+            </span>
           </h1>
 
-          <p className="text-lg sm:text-xl text-textSecondary max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-            <strong className="text-white font-semibold">Aera</strong> is a fast, aesthetic, offline-first
-            messenger engineered with Flutter. It blends{" "}
-            <span className="text-white/90">Vault Mode E2EE</span>,{" "}
-            <span className="text-white/90">self-destructing Vanish chats</span>,{" "}
-            <span className="text-white/90">Orbit Room live co-typing &amp; drawing</span>,{" "}
-            <span className="text-white/90">semantic AI memory</span>, and{" "}
-            <span className="text-white/90">WebRTC voice calling</span> into a ~21 MB build.
-          </p>
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="text-base sm:text-lg text-[#8A8F98] max-w-xl mx-auto leading-relaxed mb-9"
+          >
+            An offline-first messenger for Android &amp; Web. Encrypted Vault chats,
+            self-destructing Vanish messages, Orbit Room live co-typing &amp; drawing,
+            semantic vector memory, and WebRTC voice — in a ~21 MB build.
+          </motion.p>
 
-          {/* Tech Stack Pills */}
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-            {techPills.map((pill) => (
-              <span
-                key={pill}
-                className="px-3 py-1 rounded-full text-xs font-medium bg-white/[0.04] border border-white/10 text-textSecondary"
-              >
-                {pill}
-              </span>
-            ))}
-          </div>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 mt-2 justify-center lg:justify-start">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.28 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3.5"
+          >
             <Link
               href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
-              className="group relative inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-primary to-indigo-accent hover:brightness-110 text-white px-8 py-4 rounded-full font-semibold text-base sm:text-lg transition-all shadow-[0_0_40px_-8px_rgba(59,130,246,0.75)] w-full sm:w-auto overflow-hidden"
+              className="inline-flex items-center justify-center gap-2.5 bg-[#F4F4F0] hover:bg-white text-[#050608] px-7 py-3.5 rounded-xl font-semibold text-sm transition-all active:scale-95 shadow-[0_0_0_1px_rgba(255,255,255,0.2)] w-full sm:w-auto"
             >
-              <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:animate-[shimmer_1.4s_infinite]" />
-              <Download className="w-5 h-5" />
+              <Download className="w-4 h-4" />
               <span>Download APK</span>
+              <span className="font-mono text-xs text-[#050608]/60">~21 MB</span>
             </Link>
 
             <Link
-              href="#features"
-              className="group inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white px-7 py-4 rounded-full font-medium text-base sm:text-lg transition-all border border-white/10 w-full sm:w-auto"
+              href="#playground"
+              className="inline-flex items-center justify-center gap-2 bg-[#0B0D12] hover:bg-[#12151E] text-[#F4F4F0] px-7 py-3.5 rounded-xl font-medium text-sm border border-white/[0.08] transition-colors w-full sm:w-auto"
             >
-              <span>Explore Features</span>
-              <ChevronRight className="w-5 h-5 text-textSecondary group-hover:translate-x-0.5 group-hover:text-white transition-all" />
+              <span>Try Interactive Demo</span>
+              <ArrowDown className="w-4 h-4 text-[#8A8F98]" />
             </Link>
+          </motion.div>
+        </div>
 
-            <Link
-              href="https://github.com/OnkarGaikwad-astro/Aera"
-              target="_blank"
-              className="inline-flex items-center justify-center gap-2 text-textSecondary hover:text-white px-4 py-3 rounded-full font-medium text-sm transition-colors"
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
-              </svg>
-              <span>GitHub</span>
-            </Link>
-          </div>
-        </motion.div>
-
-        {/* Right: Interactive 3D Phone Mockup */}
+        {/* Scroll-Linked 3-Phone Fan Showcase */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, delay: 0.15, type: "spring", stiffness: 60 }}
-          className="lg:col-span-5 relative flex flex-col items-center justify-center"
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.85, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-16 sm:mt-20 relative flex items-center justify-center h-[430px] sm:h-[540px]"
         >
-          {/* Phone Frame */}
+          {/* Left Device: Home */}
           <motion.div
-            animate={{ y: [-8, 8, -8] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="relative w-[290px] sm:w-[310px] h-[610px] sm:h-[640px] rounded-[2.8rem] border-[7px] border-surface-elevated bg-surface shadow-[0_25px_80px_-15px_rgba(37,99,235,0.45)] overflow-hidden z-20 ring-1 ring-white/10"
+            style={{ x: leftX, rotate: leftRotate }}
+            className="hidden sm:block absolute -translate-x-44 md:-translate-x-56 translate-y-6 w-[220px] md:w-[250px] h-[440px] md:h-[500px] rounded-[2.2rem] border-[5px] border-[#1A1E29] bg-[#0B0D12] shadow-2xl overflow-hidden opacity-85 hover:opacity-100 transition-opacity z-10"
           >
-            {/* Dynamic Island */}
-            <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-5 bg-black/90 rounded-full z-30 border border-white/10" />
-
-            {/* Screen Content */}
-            <div className="relative w-full h-full bg-background">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={heroScreens[activeScreen].id}
-                  src={heroScreens[activeScreen].src}
-                  alt={heroScreens[activeScreen].label}
-                  initial={{ opacity: 0, scale: 1.02 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full h-full object-cover object-top"
-                />
-              </AnimatePresence>
-            </div>
+            <img
+              src="/screenshots/home_latest.png"
+              alt="Aera Home Screen"
+              className="w-full h-full object-cover object-top"
+            />
           </motion.div>
 
-          {/* Interactive Screen Switcher Pills below phone */}
-          <div className="flex items-center gap-2 mt-6 z-30 glass p-1.5 rounded-full border border-white/10">
-            {heroScreens.map((scr, idx) => (
-              <button
-                key={scr.id}
-                type="button"
-                onClick={() => setActiveScreen(idx)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  activeScreen === idx
-                    ? "bg-primary text-white shadow-md shadow-primary/30"
-                    : "text-textSecondary hover:text-white"
-                }`}
-              >
-                {scr.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Floating Feature Cards */}
+          {/* Center Device: 1-to-1 Chat & @Aurex */}
           <motion.div
-            animate={{ y: [8, -8, 8] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className="hidden sm:flex absolute top-14 -right-2 lg:-right-6 glass px-4 py-3 rounded-2xl shadow-2xl border border-white/10 z-30 items-center gap-3"
+            style={{ y: centerY }}
+            className="relative w-[245px] sm:w-[265px] md:w-[285px] h-[480px] sm:h-[520px] md:h-[550px] rounded-[2.4rem] border-[6px] border-[#222736] bg-[#0B0D12] shadow-[0_30px_90px_rgba(0,0,0,0.85)] overflow-hidden z-20 ring-1 ring-white/10"
           >
-            <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/30">
-              <Shield className="w-4 h-4 text-orbital" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-white">Vault Mode E2EE</p>
-              <p className="text-[11px] text-textSecondary">SHA-256 CTR + HMAC</p>
-            </div>
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full z-30" />
+            <img
+              src="/screenshots/chat_latest.png"
+              alt="Aera Chat Interface"
+              className="w-full h-full object-cover object-top"
+            />
           </motion.div>
 
+          {/* Right Device: Orbit Room Live Draw */}
           <motion.div
-            animate={{ y: [-10, 10, -10] }}
-            transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
-            className="hidden sm:flex absolute top-1/2 -left-4 lg:-left-10 glass px-4 py-3 rounded-2xl shadow-2xl border border-white/10 z-30 items-center gap-3"
+            style={{ x: rightX, rotate: rightRotate }}
+            className="hidden sm:block absolute translate-x-44 md:translate-x-56 translate-y-6 w-[220px] md:w-[250px] h-[440px] md:h-[500px] rounded-[2.2rem] border-[5px] border-[#1A1E29] bg-[#0B0D12] shadow-2xl overflow-hidden opacity-85 hover:opacity-100 transition-opacity z-10"
           >
-            <div className="w-9 h-9 rounded-xl bg-indigo-accent/20 flex items-center justify-center border border-indigo-accent/30">
-              <Rocket className="w-4 h-4 text-accent" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-white">Orbit Room</p>
-              <p className="text-[11px] text-textSecondary">Live Type &amp; Draw</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            animate={{ y: [6, -10, 6] }}
-            transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            className="hidden sm:flex absolute bottom-24 -right-2 lg:-right-8 glass px-4 py-3 rounded-2xl shadow-2xl border border-white/10 z-30 items-center gap-3"
-          >
-            <div className="w-9 h-9 rounded-xl bg-success/20 flex items-center justify-center border border-success/30">
-              <PhoneCall className="w-4 h-4 text-success" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-white">WebRTC Voice</p>
-              <p className="text-[11px] text-textSecondary">HD 48 kHz + TURN</p>
-            </div>
+            <img
+              src="/screenshots/live_draw_latest.png"
+              alt="Orbit Room Live Draw"
+              className="w-full h-full object-cover object-top"
+            />
           </motion.div>
         </motion.div>
       </div>
