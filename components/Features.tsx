@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Shield,
@@ -97,6 +98,70 @@ const features = [
   },
 ];
 
+function FeatureCell({
+  feature,
+  idx,
+}: {
+  feature: (typeof features)[number];
+  idx: number;
+}) {
+  const [coords, setCoords] = useState({ x: 0, y: 0, active: false });
+  const Icon = feature.icon;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.35, delay: (idx % 2) * 0.05 }}
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setCoords({
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          active: true,
+        });
+      }}
+      onPointerLeave={() => setCoords((c) => ({ ...c, active: false }))}
+      className="relative group p-6 sm:p-8 border-r border-b border-white/[0.08] bg-[#050608] overflow-hidden"
+    >
+      {/* Interactive pointer-tracking spotlight */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: coords.active ? 1 : 0,
+          background: `radial-gradient(320px circle at ${coords.x}px ${coords.y}px, rgba(59, 130, 246, 0.09), transparent 70%)`,
+        }}
+      />
+
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-[#8E95A2]">{feature.id}</span>
+            <motion.div
+              whileHover={{ scale: 1.08, rotate: -4 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center group-hover:border-[#7DD3FC]/40 transition-colors"
+            >
+              <Icon className="w-4 h-4 text-[#F5F3EE] group-hover:text-[#7DD3FC] transition-colors" />
+            </motion.div>
+          </div>
+          <span className="font-mono text-[11px] text-[#8E95A2] px-2 py-0.5 rounded bg-white/[0.03] border border-white/[0.06]">
+            {feature.tag}
+          </span>
+        </div>
+
+        <h3 className="font-display text-xl font-bold text-[#F5F3EE] mb-2">
+          {feature.title}
+        </h3>
+        <p className="text-sm text-[#8E95A2] leading-relaxed">
+          {feature.description}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Features() {
   return (
     <section id="features" className="relative py-24 sm:py-32 border-t border-white/[0.06]">
@@ -105,48 +170,19 @@ export default function Features() {
           <p className="font-mono text-xs tracking-[0.16em] text-[#3B82F6] uppercase mb-3">
             02 / Capabilities
           </p>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#F4F4F0] mb-4">
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#F5F3EE] mb-4">
             Built without bloat.
           </h2>
-          <p className="text-base sm:text-lg text-[#8A8F98]">
+          <p className="text-base sm:text-lg text-[#8E95A2]">
             Every feature engineered directly in Dart &amp; Flutter — no heavy wrappers,
             compiled to a ~21 MB split-per-ABI Android APK.
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 border-t border-l border-white/[0.08]">
-          {features.map((feature, idx) => {
-            const Icon = feature.icon;
-            return (
-              <motion.div
-                key={feature.id}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.35, delay: (idx % 2) * 0.06 }}
-                className="group p-6 sm:p-8 border-r border-b border-white/[0.08] bg-[#050608] hover:bg-[#0B0D12] transition-colors"
-              >
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs text-[#8A8F98]">{feature.id}</span>
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center group-hover:border-[#3B82F6]/40 transition-colors">
-                      <Icon className="w-4 h-4 text-[#F4F4F0] group-hover:text-[#93C5FD] transition-colors" />
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#8A8F98] px-2 py-0.5 rounded bg-white/[0.03] border border-white/[0.06]">
-                    {feature.tag}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-xl font-semibold text-[#F4F4F0] mb-2">
-                  {feature.title}
-                </h3>
-                <p className="text-sm text-[#8A8F98] leading-relaxed">
-                  {feature.description}
-                </p>
-              </motion.div>
-            );
-          })}
+          {features.map((feature, idx) => (
+            <FeatureCell key={feature.id} feature={feature} idx={idx} />
+          ))}
         </div>
       </div>
     </section>
