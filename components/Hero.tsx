@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Download, ArrowDown } from "lucide-react";
+import { Download, ArrowUpRight, ArrowDown } from "lucide-react";
 import Link from "next/link";
 
 export default function Hero() {
@@ -93,11 +93,20 @@ export default function Hero() {
             </Link>
 
             <Link
-              href="#playground"
+              href="https://aera.web.astronkar.in"
+              target="_blank"
               className="inline-flex items-center justify-center gap-2 bg-[#0B0D12] hover:bg-[#12151E] text-[#F4F4F0] px-7 py-3.5 rounded-xl font-medium text-sm border border-white/[0.08] transition-colors w-full sm:w-auto"
             >
-              <span>Try Interactive Demo</span>
-              <ArrowDown className="w-4 h-4 text-[#8A8F98]" />
+              <span>Open Web App</span>
+              <ArrowUpRight className="w-4 h-4 text-[#93C5FD]" />
+            </Link>
+
+            <Link
+              href="#playground"
+              className="inline-flex items-center justify-center gap-1.5 text-[#8A8F98] hover:text-[#F4F4F0] px-4 py-3 text-sm font-medium transition-colors"
+            >
+              <span>Interactive Demo</span>
+              <ArrowDown className="w-3.5 h-3.5" />
             </Link>
           </motion.div>
         </div>

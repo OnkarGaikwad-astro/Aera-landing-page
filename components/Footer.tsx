@@ -13,7 +13,14 @@ export default function Footer() {
           <span className="hidden md:inline">Across Space &amp; Time</span>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center justify-center gap-6">
+          <Link
+            href="https://aera.web.astronkar.in"
+            target="_blank"
+            className="text-[#93C5FD] hover:text-white transition-colors"
+          >
+            Web App
+          </Link>
           <Link href="#playground" className="hover:text-[#F4F4F0] transition-colors">
             Playground
           </Link>

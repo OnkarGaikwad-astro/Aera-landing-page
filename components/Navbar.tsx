@@ -62,6 +62,15 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2.5">
           <Link
+            href="https://aera.web.astronkar.in"
+            target="_blank"
+            className="hidden sm:inline-flex items-center gap-1 text-[#8A8F98] hover:text-[#F4F4F0] px-3 py-2 rounded-xl text-xs font-medium transition-colors"
+          >
+            <span>Web App</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+
+          <Link
             href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
             className="hidden sm:inline-flex items-center gap-1.5 bg-[#F4F4F0] hover:bg-white text-[#050608] px-4 py-2 rounded-xl font-semibold text-xs transition-transform active:scale-95"
           >

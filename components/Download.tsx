@@ -37,12 +37,21 @@ export default function Download() {
             </Link>
 
             <Link
-              href="https://github.com/OnkarGaikwad-astro/Aera"
+              href="https://aera.web.astronkar.in"
               target="_blank"
               className="inline-flex items-center justify-center gap-2 bg-[#0B0D12] hover:bg-[#12151E] text-[#F4F4F0] px-8 py-4 rounded-xl font-medium text-sm border border-white/[0.08] transition-colors w-full sm:w-auto"
             >
-              <span>View on GitHub</span>
-              <ArrowUpRight className="w-4 h-4 text-[#8A8F98]" />
+              <span>Launch Web App</span>
+              <ArrowUpRight className="w-4 h-4 text-[#93C5FD]" />
+            </Link>
+
+            <Link
+              href="https://github.com/OnkarGaikwad-astro/Aera"
+              target="_blank"
+              className="inline-flex items-center justify-center gap-2 text-[#8A8F98] hover:text-[#F4F4F0] px-5 py-4 text-sm font-medium transition-colors"
+            >
+              <span>GitHub</span>
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
         </motion.div>
