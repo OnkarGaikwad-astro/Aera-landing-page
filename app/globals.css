@@ -59,3 +59,52 @@ button:focus-visible, a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
+
+/* Responsive Upright (Mobile & Tablet) Overrides */
+.is-upright .hero-nav,
+.is-upright .finale-nav {
+  top: 26px !important;
+  left: 20px !important;
+  right: 20px !important;
+}
+
+.is-upright .hero-copy-block {
+  left: 20px !important;
+  right: 20px !important;
+  bottom: 72px !important;
+}
+
+.is-upright .hero-headline-text {
+  margin-top: 10px !important;
+  font-size: clamp(30px, 8.8vw, 48px) !important;
+}
+
+.is-upright .hero-desc-text {
+  margin-top: 12px !important;
+  font-size: clamp(12px, 3.6vw, 15px) !important;
+}
+
+.is-upright .hero-cta-link {
+  margin-top: 14px !important;
+  font-size: 11px !important;
+  letter-spacing: 0.14em !important;
+}
+
+.is-upright .hero-bottom-bar {
+  left: 20px !important;
+  right: 20px !important;
+  bottom: 30px !important;
+}
+
+.is-upright .finale-heading {
+  left: 20px !important;
+  right: 20px !important;
+  top: 76px !important;
+  font-size: clamp(36px, 10.5vw, 58px) !important;
+}
+
+.is-upright .finale-actions-bar {
+  left: 20px !important;
+  right: 20px !important;
+  bottom: 24px !important;
+}

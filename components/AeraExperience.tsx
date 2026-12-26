@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface SlideDef {
   key: string;
@@ -11,6 +11,8 @@ interface SlideDef {
   lines: [string, string, string];
   desc: string;
   spec: string;
+  details: string[];
+  gesture: string;
   bg: [number, number, number];
   dark: boolean;
   ribbon: [number, number, number];
@@ -47,6 +49,12 @@ const SLIDES: SlideDef[] = [
     lines: ["MADE", "TO BE", "private."],
     desc: "Per-chat SHA-256 CTR & HMAC encryption.",
     spec: "Keys stored locally in Hive",
+    details: [
+      "Authenticated symmetric encryption (enc:v1:<iv>:<mac>:<ct>) in pure Dart.",
+      "Monochrome shield indicator in the AppBar — tap to lock or manage passphrases.",
+      "Double-tap floating reaction pill bar & zero-overlap tap-to-reveal timestamps.",
+    ],
+    gesture: "Double-tap any bubble to react · Tap shield icon for Vault",
     bg: hexToRgb("#101b2d"),
     dark: true,
     ribbon: hexToRgb("#4f8ef7"),
@@ -60,6 +68,12 @@ const SLIDES: SlideDef[] = [
     lines: ["TYPE", "AND DRAW", "together."],
     desc: "Normalized Bezier canvas over Realtime Broadcast.",
     spec: "Zero Postgres writes per stroke",
+    details: [
+      "100% Supabase Realtime Broadcast (live_type:$chatId) with late-joiner sync.",
+      "Normalized 0.0–1.0 quadratic-Bezier canvas, 6 swatches, 3 widths & BlendMode.clear eraser.",
+      "One-tap 2x PNG export to chat, floating emoji reactions & integrated Voice Call toggle.",
+    ],
+    gesture: "Open Orbit Room from the AppBar rocket icon",
     bg: hexToRgb("#e4ecf5"),
     dark: false,
     ribbon: hexToRgb("#3b82f6"),
@@ -73,6 +87,12 @@ const SLIDES: SlideDef[] = [
     lines: ["ASK", "ANYTHING", "inline."],
     desc: "768-dim pgvector search & Gemini 2.5 vision.",
     spec: "Context memory & key-accurate jump",
+    details: [
+      "Mention @Aurex in any 1-to-1 or group chat, or open the dedicated Aurex AI Chatbot.",
+      "Vision analysis on attached/replied images with summarized memory (4 / 8 / 14 msgs).",
+      "768-dim Cloudflare bge-base-en-v1.5 embeddings in pgvector with GlobalKey scroll pulse.",
+    ],
+    gesture: "Type @Aurex in chat or use Semantic Search in the AppBar menu",
     bg: hexToRgb("#231c3b"),
     dark: true,
     ribbon: hexToRgb("#9d8df1"),
@@ -86,6 +106,12 @@ const SLIDES: SlideDef[] = [
     lines: ["GONE", "WITHOUT", "a trace."],
     desc: "Offline-safe self-destructing messages & paper plane pull.",
     spec: "1s live countdown & Hive queue",
+    details: [
+      "Zero-migration ephemeral envelopes with live 1-second ValueNotifier countdown.",
+      "VanishService.sweepNow() purges expired messages even after airplane mode.",
+      "Custom-painted Paper Plane pull-to-refresh with escalating haptics & 24-segment contrail.",
+    ],
+    gesture: "Pull down on Home for Paper Plane refresh",
     bg: hexToRgb("#f3efe6"),
     dark: false,
     ribbon: hexToRgb("#c47d5a"),
@@ -99,6 +125,12 @@ const SLIDES: SlideDef[] = [
     lines: ["CLEAR", "ACROSS", "distance."],
     desc: "1-to-1 & group calls up to 48 kHz HD audio.",
     spec: "Metered TURN/STUN & FCM wakes",
+    details: [
+      "Low-latency P2P & Group voice calling via flutter_webrtc + Metered TURN/STUN.",
+      "Blurred avatar squircle Call Overlay with Mute, Speakerphone, Hold & Minimize.",
+      "Quick-reply decline pill + full-screen background incoming call notifications.",
+    ],
+    gesture: "Tap the call icon in any chat or inside Orbit Room",
     bg: hexToRgb("#142824"),
     dark: true,
     ribbon: hexToRgb("#4fd1a5"),
@@ -112,6 +144,12 @@ const SLIDES: SlideDef[] = [
     lines: ["BUILT", "IN JUST", "21 mb."],
     desc: "Custom wallpapers, scheduled sends & split-pane web.",
     spec: "Flutter 3.x · Android & Web",
+    details: [
+      "7 cosmic presets (Planet, Cosmos, Teal, Aurora, Noir, Dusk) + gallery wallpapers.",
+      "Keyboard-locked wallpaper rendering & responsive 820px+ desktop/web split-pane.",
+      "Long-press Send to schedule messages locally in Hive with live manage banner.",
+    ],
+    gesture: "Long-press Send to schedule · Tap username for Chat Wallpaper",
     bg: hexToRgb("#d6e0f0"),
     dark: false,
     ribbon: hexToRgb("#5b82d6"),
@@ -132,7 +170,36 @@ const in2 = (t: number) => {
 const glide = (t: number) => 1 - Math.pow(1 - Math.pow(clamp(t, 0, 1), 1.6), 3);
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
 
+interface HitBox {
+  slideIdx: number;
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  anchorBottom?: boolean;
+}
+
 export default function AeraExperience() {
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [inspectedSlide, setInspectedSlide] = useState<SlideDef | null>(null);
+
+  const pausedRef = useRef(false);
+  const requestJumpRef = useRef<((targetIdx: number) => void) | null>(null);
+
+  useEffect(() => {
+    pausedRef.current = paused || inspectedSlide !== null;
+  }, [paused, inspectedSlide]);
+
+  useEffect(() => {
+    if (!inspectedSlide) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInspectedSlide(null);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [inspectedSlide]);
+
   const mainRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -220,7 +287,6 @@ export default function AeraExperience() {
       return prog;
     }
 
-    // 1. Background + Vignette + Circle Reveal + Half-level Noise
     const bgProg = createProgram(
       `#version 300 es
       in vec2 aPos;
@@ -281,7 +347,6 @@ export default function AeraExperience() {
       }`
     );
 
-    // 2. Shadow Ellipse Shader
     const shadowProg = createProgram(
       `#version 300 es
       in vec2 aPos;
@@ -309,7 +374,6 @@ export default function AeraExperience() {
       }`
     );
 
-    // 3. Textured Quad Shader (Words, Intro Rings, Soft Particles)
     const quadProg = createProgram(
       `#version 300 es
       in vec2 aPos;
@@ -353,7 +417,6 @@ export default function AeraExperience() {
       }`
     );
 
-    // 4. Rounded Device Screen Shader (Hardware Bezel + Rounded Screen Mask)
     const deviceProg = createProgram(
       `#version 300 es
       in vec2 aPos;
@@ -380,6 +443,7 @@ export default function AeraExperience() {
       uniform vec2 uSize;
       uniform float uAlpha;
       uniform float uBlur;
+      uniform float uHover;
       uniform vec2 uTexel;
       out vec4 outColor;
 
@@ -413,16 +477,14 @@ export default function AeraExperience() {
           texCol = texture(uTex, screenUv);
         }
 
-        // Subtle metallic titanium frame
-        float rim = smoothstep(3.0, 0.0, abs(dOuter + 1.5)) * 0.22;
+        float rim = smoothstep(3.0, 0.0, abs(dOuter + 1.5)) * (0.22 + 0.28 * uHover);
         vec3 frameCol = vec3(0.08, 0.09, 0.12) + vec3(rim);
-        vec3 finalRgb = mix(frameCol, texCol.rgb, screenMask);
+        vec3 finalRgb = mix(frameCol, texCol.rgb * (1.0 + 0.04 * uHover), screenMask);
 
         outColor = vec4(finalRgb * outerMask, outerMask) * uAlpha;
       }`
     );
 
-    // 5. Orbital Ribbon Shader
     const ribbonProg = createProgram(
       `#version 300 es
       in vec2 aPos;
@@ -452,7 +514,6 @@ export default function AeraExperience() {
       }`
     );
 
-    // Geometry Buffers
     const quadVao = gl.createVertexArray();
     gl.bindVertexArray(quadVao);
     const quadBuf = gl.createBuffer();
@@ -571,7 +632,6 @@ export default function AeraExperience() {
     ro.observe(stageEl);
     updateSize();
 
-    // Resting orbital motes
     const MOTES = [
       [0.14, 0.24, 34],
       [0.27, 0.52, 22],
@@ -580,14 +640,13 @@ export default function AeraExperience() {
       [0.88, 0.70, 18],
     ];
 
-    // Finale 6-screen row definitions
     const FINALE_ITEMS = [
-      { key: "home", x: 170, bottom: 800, h: 375, from: "left", q0: 0.25, q1: 0.50, up: [18, 64, 215] },
-      { key: "settings", x: 1270, bottom: 800, h: 375, from: "right", q0: 0.61, q1: 0.86, up: [82, 64, 215] },
-      { key: "aurex", x: 560, bottom: 800, h: 420, from: "above", q0: 0.37, q1: 0.62, up: [50, 61, 235] },
-      { key: "draw", x: 365, bottom: 800, h: 385, from: "left", q0: 0.13, q1: 0.38, up: [20, 88, 215] },
-      { key: "type", x: 1055, bottom: 800, h: 385, from: "right", q0: 0.49, q1: 0.74, up: [80, 88, 215] },
-      { key: "chat", x: 805, bottom: 816, h: 485, from: "below", q0: -0.03, q1: 0.24, up: [50, 90, 275] },
+      { key: "home", slideIdx: 3, x: 170, bottom: 800, h: 375, from: "left", q0: 0.25, q1: 0.50, up: [18, 59, 175] },
+      { key: "settings", slideIdx: 5, x: 1270, bottom: 800, h: 375, from: "right", q0: 0.61, q1: 0.86, up: [82, 59, 175] },
+      { key: "aurex", slideIdx: 2, x: 560, bottom: 800, h: 420, from: "above", q0: 0.37, q1: 0.62, up: [50, 56, 195] },
+      { key: "draw", slideIdx: 1, x: 365, bottom: 800, h: 385, from: "left", q0: 0.13, q1: 0.38, up: [20, 84, 175] },
+      { key: "type", slideIdx: 4, x: 1055, bottom: 800, h: 385, from: "right", q0: 0.49, q1: 0.74, up: [80, 84, 175] },
+      { key: "chat", slideIdx: 0, x: 805, bottom: 816, h: 485, from: "below", q0: -0.03, q1: 0.24, up: [50, 86, 220] },
     ];
 
     let ready = false;
@@ -598,10 +657,18 @@ export default function AeraExperience() {
     let changing = false;
     let changeDir = 1;
     let changeStart = 0;
-    let queuedDir = 0;
+    let queuedIdx: number | null = null;
     let lastSettleTime = 0;
     let isDragging = false;
     let swappedDom = false;
+
+    // Interactive pointer parallax + hitboxes
+    let ptrX = 0;
+    let ptrY = 0;
+    let smoothPtrX = 0;
+    let smoothPtrY = 0;
+    let hoveredSlideIdx: number | null = null;
+    let activeHitBoxes: HitBox[] = [];
 
     let smoothedScroll = window.scrollY;
     let scrollVel = 0;
@@ -634,7 +701,7 @@ export default function AeraExperience() {
       e.preventDefault();
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (reducedMotion) window.scrollTo(0, maxScroll);
-      else startGlide(maxScroll, 5.2);
+      else startGlide(maxScroll, 5.0);
     };
 
     toTopEls.forEach((el) => el.addEventListener("click", onToTop));
@@ -649,26 +716,34 @@ export default function AeraExperience() {
       heroDesc!.textContent = s.desc;
       compLine!.textContent = s.spec;
       counterNum!.textContent = s.num;
+      setActiveSlideIdx(idx);
     }
 
-    function requestSlide(dir: number) {
-      if (introActive) return;
+    function jumpToSlide(targetIdx: number, explicitDir?: number) {
+      if (introActive || targetIdx === currentSlide) return;
       if (reducedMotion) {
-        currentSlide = (currentSlide + dir + 6) % 6;
+        currentSlide = targetIdx;
         updateDomText(currentSlide);
         heroLayer!.style.color = SLIDES[currentSlide].dark ? "#fff6ea" : "#1a2233";
         return;
       }
       if (changing) {
-        queuedDir = dir;
+        queuedIdx = targetIdx;
         return;
       }
       prevSlide = currentSlide;
-      currentSlide = (currentSlide + dir + 6) % 6;
-      changeDir = dir;
+      currentSlide = targetIdx;
+      changeDir = explicitDir ?? (targetIdx > prevSlide ? 1 : -1);
       changing = true;
       changeStart = performance.now() / 1000;
       swappedDom = false;
+    }
+
+    requestJumpRef.current = (idx: number) => jumpToSlide(idx);
+
+    function requestSlide(dir: number) {
+      const next = (currentSlide + dir + 6) % 6;
+      jumpToSlide(next, dir);
     }
 
     const onPrev = () => requestSlide(-1);
@@ -683,6 +758,21 @@ export default function AeraExperience() {
     };
     window.addEventListener("keydown", onKeyDown);
 
+    function hitTest(clientX: number, clientY: number): number | null {
+      const rect = stageEl!.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      for (let i = activeHitBoxes.length - 1; i >= 0; i--) {
+        const b = activeHitBoxes[i];
+        const top = b.anchorBottom ? b.cy - b.h : b.cy - b.h * 0.5;
+        const left = b.cx - b.w * 0.5;
+        if (x >= left && x <= left + b.w && y >= top && y <= top + b.h) {
+          return b.slideIdx;
+        }
+      }
+      return null;
+    }
+
     let dragStartX = 0;
     let dragStartY = 0;
     let dragPointerId: number | null = null;
@@ -694,6 +784,16 @@ export default function AeraExperience() {
       dragStartY = e.clientY;
       dragPointerId = e.pointerId;
     };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = stageEl!.getBoundingClientRect();
+      ptrX = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+      ptrY = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+      const hit = hitTest(e.clientX, e.clientY);
+      hoveredSlideIdx = hit;
+      stageEl!.style.cursor = hit !== null ? "pointer" : "default";
+    };
+
     const onPointerUp = (e: PointerEvent) => {
       if (!isDragging || e.pointerId !== dragPointerId) return;
       isDragging = false;
@@ -701,6 +801,11 @@ export default function AeraExperience() {
       const dy = e.clientY - dragStartY;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         requestSlide(dx < 0 ? 1 : -1);
+      } else if (Math.hypot(dx, dy) < 8) {
+        const hit = hitTest(e.clientX, e.clientY);
+        if (hit !== null) {
+          setInspectedSlide(SLIDES[hit]);
+        }
       }
     };
     const onPointerCancel = () => {
@@ -708,6 +813,7 @@ export default function AeraExperience() {
     };
 
     stageEl.addEventListener("pointerdown", onPointerDown);
+    stageEl.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerCancel);
 
@@ -801,6 +907,7 @@ export default function AeraExperience() {
       rot: number,
       alpha: number,
       blur: number,
+      hover: number,
       texW: number,
       texH: number
     ) {
@@ -817,6 +924,7 @@ export default function AeraExperience() {
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uRot"), rot);
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uAlpha"), alpha);
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uBlur"), blur);
+      gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uHover"), hover);
       gl!.uniform2f(gl!.getUniformLocation(deviceProg, "uTexel"), 1 / Math.max(texW, 1), 1 / Math.max(texH, 1));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     }
@@ -916,10 +1024,11 @@ export default function AeraExperience() {
 
     function getDeviceMetrics() {
       if (upright) {
-        const maxH = Math.min(viewH - 290, viewW * 1.15);
-        const h = Math.max(240, maxH);
+        // Reserve top 64px for nav and bottom 255px for copy + controls
+        const availH = Math.max(190, viewH - 325);
+        const h = Math.min(availH, viewW * 1.1);
         const w = h * 0.48;
-        return { w, h, cx: viewW * 0.5, cy: 76 + h * 0.5 };
+        return { w, h, cx: viewW * 0.5, cy: 64 + h * 0.5 };
       }
       const h = 640 * u;
       const w = h * 0.48;
@@ -936,6 +1045,10 @@ export default function AeraExperience() {
       const dt = Math.min(0.05, (nowMs - lastFrameTime) / 1000);
       lastFrameTime = nowMs;
       const nowSec = nowMs / 1000;
+
+      // Smooth pointer parallax
+      smoothPtrX += (ptrX - smoothPtrX) * 0.08;
+      smoothPtrY += (ptrY - smoothPtrY) * 0.08;
 
       if (glideAnim) {
         const gt = clamp((nowSec - glideAnim.startTime) / glideAnim.duration, 0, 1);
@@ -969,10 +1082,21 @@ export default function AeraExperience() {
 
       const q = clamp((smoothedScroll - 0.58 * viewH) / (2600 + 0.42 * viewH - 60), -0.06, 1);
 
-      if (!introActive && !changing && !reducedMotion && !isDragging && smoothedScroll < viewH * 0.3) {
-        if (nowSec - lastSettleTime >= 1.8) {
+      const isHoveringHeroDevice = hoveredSlideIdx === currentSlide && scrollPx < viewH * 0.3;
+      if (
+        !introActive &&
+        !changing &&
+        !reducedMotion &&
+        !isDragging &&
+        !pausedRef.current &&
+        !isHoveringHeroDevice &&
+        smoothedScroll < viewH * 0.3
+      ) {
+        if (nowSec - lastSettleTime >= 2.0) {
           requestSlide(1);
         }
+      } else if (pausedRef.current || isHoveringHeroDevice) {
+        lastSettleTime = nowSec - 0.5;
       }
 
       gl!.viewport(0, 0, canvas!.width, canvas!.height);
@@ -988,10 +1112,15 @@ export default function AeraExperience() {
         introFadeOut = smooth(seg(introElapsed, 1.15, 1.85));
       }
 
+      const newHitBoxes: HitBox[] = [];
+
       // Draw Hero
       if (scrollPx < viewH + 2) {
         const m = getDeviceMetrics();
-        const sway = reducedMotion ? 0 : Math.sin(nowSec * 0.65) * 0.008;
+        const ptrParallaxX = reducedMotion ? 0 : smoothPtrX * 10 * u;
+        const ptrParallaxY = reducedMotion ? 0 : smoothPtrY * 6 * u;
+        const ptrTilt = reducedMotion ? 0 : smoothPtrX * 0.022;
+        const sway = (reducedMotion ? 0 : Math.sin(nowSec * 0.65) * 0.008) + ptrTilt;
 
         if (changing) {
           const ce = nowSec - changeStart;
@@ -1054,8 +1183,8 @@ export default function AeraExperience() {
 
           drawQuad(
             wordTextures[oldS.key],
-            viewW * 0.492,
-            wordY,
+            viewW * 0.492 - ptrParallaxX * 0.4,
+            wordY - ptrParallaxY * 0.4,
             wordW,
             wordH,
             0.5,
@@ -1068,8 +1197,8 @@ export default function AeraExperience() {
           );
           drawQuad(
             wordTextures[newS.key],
-            viewW * 0.492 + changeDir * viewW * 0.06 * (1 - out3(seg(ce, 0.5, 1.3))),
-            wordY,
+            viewW * 0.492 + changeDir * viewW * 0.06 * (1 - out3(seg(ce, 0.5, 1.3))) - ptrParallaxX * 0.4,
+            wordY - ptrParallaxY * 0.4,
             wordW,
             wordH,
             0.5,
@@ -1082,14 +1211,14 @@ export default function AeraExperience() {
           );
 
           const ribCol = mix3(oldS.ribbon, newS.ribbon, smooth(seg(ce, 0, 0.95)));
-          drawRibbonPass(m.cx, m.cy + m.h * 0.14, m.h, ce / 1.7, ribCol, false, nowSec);
+          drawRibbonPass(m.cx + ptrParallaxX, m.cy + m.h * 0.14 + ptrParallaxY, m.h, ce / 1.7, ribCol, false, nowSec);
 
           const oldOut = in2(seg(ce, 0, 0.55));
           const oldDims = screenDims[oldS.key] || [1080, 2340];
           drawDevice(
             textures[oldS.key],
-            m.cx - changeDir * viewW * 0.2 * oldOut,
-            m.cy,
+            m.cx - changeDir * viewW * 0.2 * oldOut + ptrParallaxX,
+            m.cy + ptrParallaxY,
             m.w,
             m.h,
             0.5,
@@ -1097,6 +1226,7 @@ export default function AeraExperience() {
             sway,
             1 - smooth(seg(ce, 0.16, 0.54)),
             oldOut * 5,
+            0,
             oldDims[0],
             oldDims[1]
           );
@@ -1105,8 +1235,8 @@ export default function AeraExperience() {
           const newDims = screenDims[newS.key] || [1080, 2340];
           drawDevice(
             textures[newS.key],
-            m.cx + changeDir * viewW * 0.2 * (1 - newIn),
-            m.cy,
+            m.cx + changeDir * viewW * 0.2 * (1 - newIn) + ptrParallaxX,
+            m.cy + ptrParallaxY,
             m.w,
             m.h,
             0.5,
@@ -1114,19 +1244,20 @@ export default function AeraExperience() {
             sway,
             smooth(seg(ce, 0.44, 0.74)),
             (1 - smooth(seg(ce, 0.44, 0.86))) * 4,
+            0,
             newDims[0],
             newDims[1]
           );
 
-          drawRibbonPass(m.cx, m.cy + m.h * 0.14, m.h, ce / 1.7, ribCol, true, nowSec);
+          drawRibbonPass(m.cx + ptrParallaxX, m.cy + m.h * 0.14 + ptrParallaxY, m.h, ce / 1.7, ribCol, true, nowSec);
 
           if (ce >= 1.7) {
             changing = false;
             lastSettleTime = nowSec;
-            if (queuedDir !== 0) {
-              const d = queuedDir;
-              queuedDir = 0;
-              requestSlide(d);
+            if (queuedIdx !== null) {
+              const target = queuedIdx;
+              queuedIdx = null;
+              jumpToSlide(target);
             }
           }
         } else {
@@ -1158,15 +1289,22 @@ export default function AeraExperience() {
           const shColor: [number, number, number] = s.dark
             ? [0.04, 0.06, 0.12]
             : mix3(s.bg, [0.1, 0.14, 0.22], 0.72);
-          drawShadow(m.cx, viewH - 68 * u, m.h * 0.36, m.h * 0.04, shColor, s.dark ? 0.45 : 0.26);
+          drawShadow(
+            m.cx + ptrParallaxX * 0.5,
+            (upright ? m.cy + m.h * 0.52 : viewH - 68 * u),
+            m.h * 0.36,
+            m.h * 0.04,
+            shColor,
+            s.dark ? 0.45 : 0.26
+          );
 
           const wordW = upright ? viewW * 0.94 : Math.min(900 * u, viewW * 0.78);
           const wordH = wordW * (320 / 1024);
           const wordY = upright ? m.cy - m.h * 0.34 : viewH * 0.215;
           drawQuad(
             wordTextures[s.key],
-            viewW * 0.492,
-            wordY,
+            viewW * 0.492 - ptrParallaxX * 0.4,
+            wordY - ptrParallaxY * 0.4,
             wordW,
             wordH,
             0.5,
@@ -1178,11 +1316,10 @@ export default function AeraExperience() {
             320
           );
 
-          // Soft ambient motes
           for (let i = 0; i < 4; i++) {
             const [mx, my, msz] = MOTES[i];
-            const dx = reducedMotion ? 0 : Math.sin(nowSec * 0.35 + i) * 14 * u;
-            const dy = reducedMotion ? 0 : Math.cos(nowSec * 0.28 + i) * 10 * u;
+            const dx = (reducedMotion ? 0 : Math.sin(nowSec * 0.35 + i) * 14 * u) + ptrParallaxX * (0.3 + i * 0.1);
+            const dy = (reducedMotion ? 0 : Math.cos(nowSec * 0.28 + i) * 10 * u) + ptrParallaxY * (0.3 + i * 0.1);
             drawQuad(
               particleTex,
               mx * viewW + dx,
@@ -1200,6 +1337,11 @@ export default function AeraExperience() {
           }
 
           const dims = screenDims[s.key] || [1080, 2340];
+          const devX = m.cx + ptrParallaxX;
+          const devY = m.cy + ptrParallaxY;
+          const hoverBoost = hoveredSlideIdx === currentSlide ? 1 : 0;
+          const scaleHover = 1 + hoverBoost * 0.018;
+
           if (introActive) {
             const bqFade = smooth(seg(introElapsed, 1.25, 1.65));
             const gath = 1 - smooth(seg(introElapsed, 1.3, 1.9));
@@ -1208,8 +1350,8 @@ export default function AeraExperience() {
               for (const [ox, oy] of [[0, 0], [-sp, 0], [sp, 0], [0, -sp], [0, sp]]) {
                 drawDevice(
                   textures[s.key],
-                  m.cx + ox,
-                  m.cy + oy,
+                  devX + ox,
+                  devY + oy,
                   m.w,
                   m.h,
                   0.5,
@@ -1217,19 +1359,42 @@ export default function AeraExperience() {
                   sway,
                   bqFade * 0.22,
                   gath * 4,
+                  0,
                   dims[0],
                   dims[1]
                 );
               }
             } else {
-              drawDevice(textures[s.key], m.cx, m.cy, m.w, m.h, 0.5, 0.5, sway, bqFade, 0, dims[0], dims[1]);
+              drawDevice(textures[s.key], devX, devY, m.w, m.h, 0.5, 0.5, sway, bqFade, 0, 0, dims[0], dims[1]);
             }
           } else {
-            drawDevice(textures[s.key], m.cx, m.cy, m.w, m.h, 0.5, 0.5, sway, 1, 0, dims[0], dims[1]);
+            drawDevice(
+              textures[s.key],
+              devX,
+              devY,
+              m.w * scaleHover,
+              m.h * scaleHover,
+              0.5,
+              0.5,
+              sway,
+              1,
+              0,
+              hoverBoost,
+              dims[0],
+              dims[1]
+            );
+            if (scrollPx < viewH * 0.35) {
+              newHitBoxes.push({
+                slideIdx: currentSlide,
+                cx: devX,
+                cy: devY - heroOffset,
+                w: m.w,
+                h: m.h,
+              });
+            }
           }
         }
 
-        // Intro orbital ring overlay
         if (introActive && introFadeOut < 1) {
           const ringScale = 0.25 + 1.35 * smooth(seg(introElapsed, 0.1, 1.35));
           const ringSz = Math.min(viewW, viewH) * ringScale;
@@ -1290,11 +1455,14 @@ export default function AeraExperience() {
             oy = targetH * 0.16 * (1 - p);
           }
 
-          const scale = 0.9 + 0.1 * p;
+          const isHov = hoveredSlideIdx === item.slideIdx && scrollPx >= viewH * 0.6;
+          const hoverScale = isHov ? 1.04 : 1.0;
+          const hoverLift = isHov ? -8 * u : 0;
+          const scale = (0.9 + 0.1 * p) * hoverScale;
           const alpha = smooth(seg(p, 0, 0.5));
           const blur = (1 - smooth(seg(p, 0, 0.55))) * 4;
           const fx = targetX + ox;
-          const fBottom = targetBottom + oy + finaleOffset;
+          const fBottom = targetBottom + oy + finaleOffset + hoverLift;
           const dims = screenDims[item.key] || [1080, 2340];
 
           drawShadow(fx, fBottom - 6 * u, targetH * 0.25, targetH * 0.035, [0.1, 0.14, 0.22], 0.32 * alpha);
@@ -1309,9 +1477,21 @@ export default function AeraExperience() {
             swayF + lean,
             alpha,
             blur,
+            isHov ? 1 : 0,
             dims[0],
             dims[1]
           );
+
+          if (p > 0.7 && scrollPx >= viewH * 0.6) {
+            newHitBoxes.push({
+              slideIdx: item.slideIdx,
+              cx: fx,
+              cy: fBottom,
+              w: targetW * scale,
+              h: targetH * scale,
+              anchorBottom: true,
+            });
+          }
         }
 
         if (reducedMotion) {
@@ -1331,6 +1511,8 @@ export default function AeraExperience() {
           finaleActions!.style.opacity = String(smooth(seg(q, 0.86, 0.98)));
         }
       }
+
+      activeHitBoxes = newHitBoxes;
     }
 
     async function init() {
@@ -1384,6 +1566,7 @@ export default function AeraExperience() {
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
       stageEl.removeEventListener("pointerdown", onPointerDown);
+      stageEl.removeEventListener("pointermove", onPointerMove);
       btnPrev.removeEventListener("click", onPrev);
       btnNext.removeEventListener("click", onNext);
       toTopEls.forEach((el) => el.removeEventListener("click", onToTop));
@@ -1418,7 +1601,7 @@ export default function AeraExperience() {
           >
             <nav
               aria-label="Primary"
-              className="absolute flex items-center justify-between h-0 pointer-events-none z-10"
+              className="hero-nav absolute flex items-center justify-between h-0 pointer-events-none z-10"
               style={{
                 top: "calc(41 * var(--u))",
                 left: "calc(48 * var(--u))",
@@ -1435,14 +1618,14 @@ export default function AeraExperience() {
 
               <div
                 className="flex items-center"
-                style={{ gap: "max(18px, calc(48 * var(--u)))" }}
+                style={{ gap: "max(16px, calc(44 * var(--u)))" }}
               >
                 <a
                   href="https://aera.web.astronkar.in"
                   target="_blank"
                   rel="noreferrer"
-                  className="pointer-events-auto hidden sm:inline-flex items-center tracking-[-0.005em] hover:opacity-70 transition-opacity"
-                  style={{ fontSize: "max(13px, calc(17 * var(--u)))" }}
+                  className="pointer-events-auto tracking-[-0.005em] hover:opacity-70 transition-opacity"
+                  style={{ fontSize: "max(13px, calc(16.5 * var(--u)))" }}
                 >
                   Web App
                 </a>
@@ -1451,14 +1634,14 @@ export default function AeraExperience() {
                   target="_blank"
                   rel="noreferrer"
                   className="pointer-events-auto hidden sm:inline-flex items-center tracking-[-0.005em] hover:opacity-70 transition-opacity"
-                  style={{ fontSize: "max(13px, calc(17 * var(--u)))" }}
+                  style={{ fontSize: "max(13px, calc(16.5 * var(--u)))" }}
                 >
                   GitHub
                 </a>
                 <a
                   href="#finale"
                   className="js-to-end pointer-events-auto hidden sm:inline-flex items-center tracking-[-0.005em] hover:opacity-70 transition-opacity"
-                  style={{ fontSize: "max(13px, calc(17 * var(--u)))" }}
+                  style={{ fontSize: "max(13px, calc(16.5 * var(--u)))" }}
                 >
                   All Screens
                 </a>
@@ -1490,7 +1673,7 @@ export default function AeraExperience() {
 
             {/* Copy Block */}
             <div
-              className="absolute flex flex-col items-start text-left"
+              className="hero-copy-block absolute flex flex-col items-start text-left"
               style={{
                 left: "calc(58 * var(--u))",
                 bottom: "calc(126 * var(--u))",
@@ -1506,10 +1689,10 @@ export default function AeraExperience() {
 
               <h1
                 aria-live="polite"
-                className="font-serif-editorial font-normal tracking-[-0.012em] leading-[1.087]"
+                className="hero-headline-text font-serif-editorial font-normal tracking-[-0.012em] leading-[1.087]"
                 style={{
-                  marginTop: "calc(24 * var(--u))",
-                  fontSize: "max(34px, calc(60 * var(--u)))",
+                  marginTop: "calc(22 * var(--u))",
+                  fontSize: "max(32px, calc(58 * var(--u)))",
                 }}
               >
                 <span className="block overflow-hidden pb-[0.2em] -mb-[0.2em]">
@@ -1535,47 +1718,55 @@ export default function AeraExperience() {
 
               <p
                 ref={heroDescRef}
-                className="leading-[1.3] max-w-[26ch] sm:max-w-none"
+                className="hero-desc-text leading-[1.3] max-w-[28ch] sm:max-w-none"
                 style={{
-                  marginTop: "calc(24 * var(--u))",
+                  marginTop: "calc(22 * var(--u))",
                   fontSize: "max(12px, calc(18 * var(--u)))",
                 }}
               >
                 Per-chat SHA-256 CTR &amp; HMAC encryption.
               </p>
 
-              <a
-                ref={heroCtaRef}
-                href="#finale"
-                className="js-to-end pointer-events-auto inline-flex items-center gap-3 font-semibold uppercase tracking-[0.2em] group"
-                style={{
-                  marginTop: "calc(26 * var(--u))",
-                  fontSize: "max(11px, calc(15 * var(--u)))",
-                }}
-              >
-                <span>SEE THE COLLECTION</span>
-                <svg
-                  viewBox="0 0 24 14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="w-5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden="true"
+              <div className="flex flex-wrap items-center gap-5" style={{ marginTop: "calc(24 * var(--u))" }}>
+                <a
+                  ref={heroCtaRef}
+                  href="#finale"
+                  className="hero-cta-link js-to-end pointer-events-auto inline-flex items-center gap-2.5 font-semibold uppercase tracking-[0.2em] group"
+                  style={{ fontSize: "max(11px, calc(14.5 * var(--u)))", marginTop: 0 }}
                 >
-                  <path d="M1 7h21M16 1l6 6-6 6" />
-                </svg>
-              </a>
+                  <span>SEE THE COLLECTION</span>
+                  <svg
+                    viewBox="0 0 24 14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  >
+                    <path d="M1 7h21M16 1l6 6-6 6" />
+                  </svg>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setInspectedSlide(SLIDES[activeSlideIdx])}
+                  className="pointer-events-auto uppercase tracking-[0.18em] opacity-75 hover:opacity-100 border-b border-current pb-0.5 transition-opacity"
+                  style={{ fontSize: "max(10px, calc(12.5 * var(--u)))" }}
+                >
+                  Inspect Screen
+                </button>
+              </div>
             </div>
 
-            {/* Right Composition */}
+            {/* Right Composition + Direct Slide Selector */}
             <div
               ref={heroCompRef}
-              className="hidden sm:flex absolute flex-col items-end text-right"
+              className="hidden md:flex absolute flex-col items-end text-right"
               style={{
                 right: "calc(53 * var(--u))",
-                top: "calc(151 * var(--u))",
+                top: "calc(148 * var(--u))",
               }}
             >
               <span
@@ -1588,35 +1779,69 @@ export default function AeraExperience() {
                 ref={compLineRef}
                 className="font-serif-editorial italic font-normal tracking-[-0.01em]"
                 style={{
-                  marginTop: "calc(12 * var(--u))",
+                  marginTop: "calc(10 * var(--u))",
                   fontSize: "max(14px, calc(21 * var(--u)))",
                 }}
               >
                 Keys stored locally in Hive
               </span>
+
+              {/* Quiet Direct Slide Index */}
+              <div className="mt-8 flex flex-col items-end gap-2 pointer-events-auto">
+                {SLIDES.map((s, idx) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => requestJumpRef.current?.(idx)}
+                    className={`flex items-center gap-2.5 text-xs tracking-[0.14em] uppercase transition-all ${
+                      activeSlideIdx === idx
+                        ? "opacity-100 font-semibold"
+                        : "opacity-40 hover:opacity-80"
+                    }`}
+                  >
+                    <span>{s.word}</span>
+                    <span
+                      className={`h-[1.5px] transition-all duration-300 bg-current ${
+                        activeSlideIdx === idx ? "w-6" : "w-2.5"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Bottom Row */}
             <div
-              className="absolute flex items-center justify-between h-0"
+              className="hero-bottom-bar absolute flex items-center justify-between h-0"
               style={{
                 left: "calc(58 * var(--u))",
                 right: "calc(56 * var(--u))",
                 bottom: "calc(47 * var(--u))",
               }}
             >
-              <div
-                className="tracking-[0.08em] whitespace-nowrap"
-                style={{ fontSize: "max(12px, calc(17 * var(--u)))" }}
-              >
-                <span
-                  ref={counterNumRef}
-                  className="font-serif-editorial italic font-semibold"
-                  style={{ fontSize: "1.42em" }}
+              <div className="flex items-center gap-3 pointer-events-auto">
+                <div
+                  className="tracking-[0.08em] whitespace-nowrap"
+                  style={{ fontSize: "max(12px, calc(17 * var(--u)))" }}
                 >
-                  01
-                </span>
-                <span>&nbsp;/&nbsp;&nbsp;06</span>
+                  <span
+                    ref={counterNumRef}
+                    className="font-serif-editorial italic font-semibold"
+                    style={{ fontSize: "1.42em" }}
+                  >
+                    01
+                  </span>
+                  <span>&nbsp;/&nbsp;&nbsp;06</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
+                  className="text-[11px] uppercase tracking-[0.14em] opacity-65 hover:opacity-100 transition-opacity px-2 py-1"
+                >
+                  {paused ? "Play" : "Pause"}
+                </button>
               </div>
 
               <div
@@ -1673,7 +1898,7 @@ export default function AeraExperience() {
 
               <a
                 href="#finale"
-                className="js-to-end pointer-events-auto uppercase tracking-[0.2em]"
+                className="js-to-end pointer-events-auto uppercase tracking-[0.2em] hidden sm:inline-flex"
                 style={{ fontSize: "max(11px, calc(14 * var(--u)))" }}
               >
                 SCROLL TO GATHER
@@ -1689,7 +1914,7 @@ export default function AeraExperience() {
           >
             <nav
               aria-label="Finale navigation"
-              className="absolute flex items-center justify-between h-0 pointer-events-none z-10"
+              className="finale-nav absolute flex items-center justify-between h-0 pointer-events-none z-10"
               style={{
                 top: "calc(41 * var(--u))",
                 left: "calc(48 * var(--u))",
@@ -1706,14 +1931,14 @@ export default function AeraExperience() {
 
               <div
                 className="flex items-center"
-                style={{ gap: "max(18px, calc(48 * var(--u)))" }}
+                style={{ gap: "max(16px, calc(44 * var(--u)))" }}
               >
                 <a
                   href="https://aera.web.astronkar.in"
                   target="_blank"
                   rel="noreferrer"
                   className="pointer-events-auto tracking-[-0.005em] hover:opacity-70 transition-opacity"
-                  style={{ fontSize: "max(13px, calc(17 * var(--u)))" }}
+                  style={{ fontSize: "max(13px, calc(16.5 * var(--u)))" }}
                 >
                   Web App
                 </a>
@@ -1722,7 +1947,7 @@ export default function AeraExperience() {
                   target="_blank"
                   rel="noreferrer"
                   className="pointer-events-auto hidden sm:inline-flex tracking-[-0.005em] hover:opacity-70 transition-opacity"
-                  style={{ fontSize: "max(13px, calc(17 * var(--u)))" }}
+                  style={{ fontSize: "max(13px, calc(16.5 * var(--u)))" }}
                 >
                   GitHub
                 </a>
@@ -1754,11 +1979,11 @@ export default function AeraExperience() {
 
             <h2
               ref={finaleH1Ref}
-              className="absolute font-serif-editorial font-normal leading-[0.905] tracking-[-0.025em] opacity-0 will-change-transform"
+              className="finale-heading absolute font-serif-editorial font-normal leading-[0.905] tracking-[-0.025em] opacity-0 will-change-transform"
               style={{
                 left: "calc(72 * var(--u))",
                 top: "calc(113 * var(--u))",
-                fontSize: "max(44px, calc(96 * var(--u)))",
+                fontSize: "max(40px, calc(96 * var(--u)))",
               }}
             >
               SIX SURFACES.
@@ -1769,11 +1994,11 @@ export default function AeraExperience() {
 
             <h2
               ref={finaleH2Ref}
-              className="absolute font-serif-editorial font-normal leading-[0.905] tracking-[-0.025em] opacity-0 will-change-transform"
+              className="finale-heading absolute font-serif-editorial font-normal leading-[0.905] tracking-[-0.025em] opacity-0 will-change-transform"
               style={{
                 left: "calc(72 * var(--u))",
                 top: "calc(113 * var(--u))",
-                fontSize: "max(44px, calc(96 * var(--u)))",
+                fontSize: "max(40px, calc(96 * var(--u)))",
               }}
             >
               ACROSS SPACE.
@@ -1784,7 +2009,7 @@ export default function AeraExperience() {
 
             <div
               ref={finaleActionsRef}
-              className="absolute flex flex-wrap items-center gap-6 opacity-0 pointer-events-auto"
+              className="finale-actions-bar absolute flex flex-wrap items-center gap-6 opacity-0 pointer-events-auto"
               style={{
                 left: "calc(72 * var(--u))",
                 bottom: "calc(34 * var(--u))",
@@ -1806,10 +2031,95 @@ export default function AeraExperience() {
               >
                 Open Web App
               </a>
+              <span
+                className="hidden sm:inline uppercase tracking-[0.16em] opacity-60"
+                style={{ fontSize: "max(10px, calc(11.5 * var(--u)))" }}
+              >
+                Click any screen to inspect
+              </span>
             </div>
           </section>
         </div>
       </main>
+
+      {/* Interactive Screen Inspector Modal */}
+      {inspectedSlide && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={inspectedSlide.label}
+          onClick={() => setInspectedSlide(null)}
+          className="fixed inset-0 z-[80] bg-[#0d1422]/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-3xl bg-[#f3efe6] text-[#1a2233] rounded-3xl overflow-hidden shadow-2xl grid md:grid-cols-12"
+          >
+            <button
+              type="button"
+              onClick={() => setInspectedSlide(null)}
+              aria-label="Close inspector"
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-[#1a2233]/10 hover:bg-[#1a2233]/20 flex items-center justify-center text-[#1a2233] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+
+            <div className="md:col-span-5 bg-[#e6dfd2] p-6 flex items-center justify-center">
+              <img
+                src={inspectedSlide.src}
+                alt={inspectedSlide.word}
+                className="max-h-[55vh] md:max-h-[70vh] w-auto rounded-[1.8rem] shadow-xl ring-1 ring-black/10"
+              />
+            </div>
+
+            <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
+              <div>
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[#2563eb] font-semibold">
+                  {inspectedSlide.label}
+                </span>
+                <h3 className="font-serif-editorial text-4xl sm:text-5xl font-normal mt-2 mb-3 tracking-[-0.02em]">
+                  {inspectedSlide.word}
+                </h3>
+                <p className="text-sm sm:text-base text-[#1a2233]/80 mb-6">
+                  {inspectedSlide.desc}
+                </p>
+
+                <ul className="space-y-3 text-sm text-[#1a2233]/85 mb-6">
+                  {inspectedSlide.details.map((d) => (
+                    <li key={d} className="flex items-start gap-2.5">
+                      <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#2563eb] shrink-0" />
+                      <span>{d}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="font-serif-editorial italic text-sm text-[#1a2233]/70 border-t border-[#1a2233]/10 pt-3">
+                  {inspectedSlide.gesture}
+                </p>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <a
+                  href="https://aera.web.astronkar.in"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-5 py-2.5 rounded-full bg-[#1a2233] text-[#f3efe6] text-xs uppercase tracking-[0.16em] font-semibold hover:opacity-90 transition-opacity"
+                >
+                  Open Web App
+                </a>
+                <a
+                  href="https://github.com/OnkarGaikwad-astro/Aera/releases/latest/download/app-release.apk"
+                  className="px-5 py-2.5 rounded-full border border-[#1a2233]/25 text-[#1a2233] text-xs uppercase tracking-[0.16em] font-semibold hover:bg-[#1a2233]/5 transition-colors"
+                >
+                  Download APK
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Windows Chrome anti-stall cover */}
       <div
