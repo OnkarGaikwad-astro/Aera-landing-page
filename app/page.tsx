@@ -1,5 +1,5 @@
-import AeraExperience from "@/components/AeraExperience";
+import ForeverAera from "@/components/ForeverAera";
 
 export default function Home() {
-  return <AeraExperience />;
+  return <ForeverAera />;
 }
