@@ -308,14 +308,18 @@ export default function AeraExperience() {
       uniform float uRimWidth;
       uniform float uHasCircle;
       uniform float uFloorShade;
+      uniform float uTime;
+      uniform vec2 uPtr;
       out vec4 outColor;
 
       vec3 applyVignette(vec3 col, vec2 uv, float dark) {
-        vec2 d = (uv - vec2(0.5, 0.58)) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
+        vec2 d = (uv - vec2(0.5 + uPtr.x * 0.03, 0.56 + uPtr.y * 0.03)) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
         float dist = length(d);
-        float centerBoost = mix(0.012, 0.035, dark) * exp(-dist * dist * 4.2);
-        float edgeDark = mix(0.035, 0.12, dark) * smoothstep(0.25, 1.05, dist);
-        return clamp(col * (1.0 + centerBoost - edgeDark), 0.0, 1.0);
+        float centerBoost = mix(0.02, 0.055, dark) * exp(-dist * dist * 3.8);
+        float edgeDark = mix(0.04, 0.14, dark) * smoothstep(0.25, 1.05, dist);
+        // Subtle silk-like organic light wave
+        float wave = sin(uv.x * 3.2 + uTime * 0.25) * cos(uv.y * 2.4 - uTime * 0.2) * mix(0.008, 0.018, dark);
+        return clamp(col * (1.0 + centerBoost - edgeDark + wave), 0.0, 1.0);
       }
 
       void main() {
@@ -444,6 +448,7 @@ export default function AeraExperience() {
       uniform float uAlpha;
       uniform float uBlur;
       uniform float uHover;
+      uniform float uTime;
       uniform vec2 uTexel;
       out vec4 outColor;
 
@@ -477,9 +482,14 @@ export default function AeraExperience() {
           texCol = texture(uTex, screenUv);
         }
 
-        float rim = smoothstep(3.0, 0.0, abs(dOuter + 1.5)) * (0.22 + 0.28 * uHover);
+        // Specular diagonal glass sheen
+        float sweep = fract(uTime * 0.14) * 2.4 - 0.7;
+        float diag = (screenUv.x * 0.7 + screenUv.y * 0.5);
+        float sheen = smoothstep(0.18, 0.0, abs(diag - sweep)) * (0.045 + 0.055 * uHover) * screenMask;
+
+        float rim = smoothstep(3.0, 0.0, abs(dOuter + 1.5)) * (0.24 + 0.32 * uHover);
         vec3 frameCol = vec3(0.08, 0.09, 0.12) + vec3(rim);
-        vec3 finalRgb = mix(frameCol, texCol.rgb * (1.0 + 0.04 * uHover), screenMask);
+        vec3 finalRgb = mix(frameCol, texCol.rgb * (1.0 + 0.04 * uHover) + vec3(sheen), screenMask);
 
         outColor = vec4(finalRgb * outerMask, outerMask) * uAlpha;
       }`
@@ -545,6 +555,7 @@ export default function AeraExperience() {
     const screenDims: Record<string, [number, number]> = {};
     let particleTex: WebGLTexture | null = null;
     let ringTex: WebGLTexture | null = null;
+    let raysTex: WebGLTexture | null = null;
 
     function uploadTexture(src: HTMLImageElement | HTMLCanvasElement) {
       const tex = gl!.createTexture()!;
@@ -601,6 +612,30 @@ export default function AeraExperience() {
       ctx.beginPath();
       ctx.arc(256, 256, 170, 0, Math.PI * 2);
       ctx.stroke();
+      return uploadTexture(c);
+    }
+
+    function createRaysTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d")!;
+      ctx.translate(256, 256);
+      for (let i = 0; i < 16; i++) {
+        ctx.save();
+        ctx.rotate((i / 16) * Math.PI * 2);
+        const grad = ctx.createRadialGradient(0, 0, 14, 0, 0, 256);
+        grad.addColorStop(0, "rgba(255,246,234,0.38)");
+        grad.addColorStop(0.5, "rgba(255,246,234,0.12)");
+        grad.addColorStop(1, "rgba(255,246,234,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 256, -0.065, 0.065);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
       return uploadTexture(c);
     }
 
@@ -826,7 +861,8 @@ export default function AeraExperience() {
       circleCenter: [number, number],
       rimW: number,
       hasCircle: boolean,
-      floorShade: number
+      floorShade: number,
+      nowSec: number
     ) {
       gl!.disable(gl!.BLEND);
       gl!.useProgram(bgProg);
@@ -841,6 +877,8 @@ export default function AeraExperience() {
       gl!.uniform1f(gl!.getUniformLocation(bgProg, "uRimWidth"), rimW);
       gl!.uniform1f(gl!.getUniformLocation(bgProg, "uHasCircle"), hasCircle ? 1 : 0);
       gl!.uniform1f(gl!.getUniformLocation(bgProg, "uFloorShade"), floorShade);
+      gl!.uniform1f(gl!.getUniformLocation(bgProg, "uTime"), reducedMotion ? 0 : nowSec);
+      gl!.uniform2f(gl!.getUniformLocation(bgProg, "uPtr"), smoothPtrX, smoothPtrY);
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
       gl!.enable(gl!.BLEND);
       gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
@@ -909,7 +947,8 @@ export default function AeraExperience() {
       blur: number,
       hover: number,
       texW: number,
-      texH: number
+      texH: number,
+      nowSec: number
     ) {
       if (alpha <= 0.002 || !tex) return;
       gl!.useProgram(deviceProg);
@@ -925,6 +964,7 @@ export default function AeraExperience() {
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uAlpha"), alpha);
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uBlur"), blur);
       gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uHover"), hover);
+      gl!.uniform1f(gl!.getUniformLocation(deviceProg, "uTime"), reducedMotion ? 0 : nowSec);
       gl!.uniform2f(gl!.getUniformLocation(deviceProg, "uTexel"), 1 / Math.max(texW, 1), 1 / Math.max(texH, 1));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     }
@@ -1148,7 +1188,8 @@ export default function AeraExperience() {
             [changeDir > 0 ? 1 : 0, 0.48],
             26 * u + circleT * maxR * 0.05,
             circleT > 0,
-            0
+            0,
+            nowSec
           );
 
           const colA = oldS.dark ? LIGHT_TEXT_RGB : DARK_TEXT_RGB;
@@ -1228,7 +1269,8 @@ export default function AeraExperience() {
             oldOut * 5,
             0,
             oldDims[0],
-            oldDims[1]
+            oldDims[1],
+            nowSec
           );
 
           const newIn = out5(seg(ce, 0.42, 1.45));
@@ -1246,7 +1288,8 @@ export default function AeraExperience() {
             (1 - smooth(seg(ce, 0.44, 0.86))) * 4,
             0,
             newDims[0],
-            newDims[1]
+            newDims[1],
+            nowSec
           );
 
           drawRibbonPass(m.cx + ptrParallaxX, m.cy + m.h * 0.14 + ptrParallaxY, m.h, ce / 1.7, ribCol, true, nowSec);
@@ -1262,7 +1305,7 @@ export default function AeraExperience() {
           }
         } else {
           const s = SLIDES[currentSlide];
-          drawBackground(s.bg, s.dark ? 1 : 0, s.bg, s.dark ? 1 : 0, 0, [0.5, 0.5], 0, false, 0);
+          drawBackground(s.bg, s.dark ? 1 : 0, s.bg, s.dark ? 1 : 0, 0, [0.5, 0.5], 0, false, 0, nowSec);
           heroLayer!.style.color = s.dark ? "#fff6ea" : "#1a2233";
 
           if (introActive) {
@@ -1316,6 +1359,24 @@ export default function AeraExperience() {
             320
           );
 
+          // Subtle rotating light rays & ambient halo behind device
+          if (raysTex) {
+            drawQuad(
+              raysTex,
+              m.cx + ptrParallaxX * 0.6,
+              m.cy + ptrParallaxY * 0.6,
+              m.h * 1.45,
+              m.h * 1.45,
+              0.5,
+              0.5,
+              reducedMotion ? 0 : nowSec * 0.08,
+              s.dark ? 0.14 : 0.07,
+              0,
+              512,
+              512
+            );
+          }
+
           for (let i = 0; i < 4; i++) {
             const [mx, my, msz] = MOTES[i];
             const dx = (reducedMotion ? 0 : Math.sin(nowSec * 0.35 + i) * 14 * u) + ptrParallaxX * (0.3 + i * 0.1);
@@ -1361,11 +1422,12 @@ export default function AeraExperience() {
                   gath * 4,
                   0,
                   dims[0],
-                  dims[1]
+                  dims[1],
+                  nowSec
                 );
               }
             } else {
-              drawDevice(textures[s.key], devX, devY, m.w, m.h, 0.5, 0.5, sway, bqFade, 0, 0, dims[0], dims[1]);
+              drawDevice(textures[s.key], devX, devY, m.w, m.h, 0.5, 0.5, sway, bqFade, 0, 0, dims[0], dims[1], nowSec);
             }
           } else {
             drawDevice(
@@ -1381,7 +1443,8 @@ export default function AeraExperience() {
               0,
               hoverBoost,
               dims[0],
-              dims[1]
+              dims[1],
+              nowSec
             );
             if (scrollPx < viewH * 0.35) {
               newHitBoxes.push({
@@ -1418,7 +1481,7 @@ export default function AeraExperience() {
       // Draw Finale
       if (scrollPx > 0) {
         if (scrollPx >= viewH) {
-          drawBackground(CREAM_RGB, 0, CREAM_RGB, 0, 0, [0.5, 0.5], 0, false, 0.16);
+          drawBackground(CREAM_RGB, 0, CREAM_RGB, 0, 0, [0.5, 0.5], 0, false, 0.16, nowSec);
         }
 
         const spread = Math.min(1.22, viewW / 1440);
@@ -1461,11 +1524,12 @@ export default function AeraExperience() {
           const scale = (0.9 + 0.1 * p) * hoverScale;
           const alpha = smooth(seg(p, 0, 0.5));
           const blur = (1 - smooth(seg(p, 0, 0.55))) * 4;
+          const floatY = reducedMotion ? 0 : Math.sin(nowSec * 0.9 + item.slideIdx * 1.1) * 4 * u;
           const fx = targetX + ox;
-          const fBottom = targetBottom + oy + finaleOffset + hoverLift;
+          const fBottom = targetBottom + oy + finaleOffset + hoverLift + floatY;
           const dims = screenDims[item.key] || [1080, 2340];
 
-          drawShadow(fx, fBottom - 6 * u, targetH * 0.25, targetH * 0.035, [0.1, 0.14, 0.22], 0.32 * alpha);
+          drawShadow(fx, fBottom - 6 * u - floatY * 0.5, targetH * 0.25, targetH * 0.035, [0.1, 0.14, 0.22], 0.32 * alpha);
           drawDevice(
             textures[item.key],
             fx,
@@ -1479,7 +1543,8 @@ export default function AeraExperience() {
             blur,
             isHov ? 1 : 0,
             dims[0],
-            dims[1]
+            dims[1],
+            nowSec
           );
 
           if (p > 0.7 && scrollPx >= viewH * 0.6) {
@@ -1548,6 +1613,7 @@ export default function AeraExperience() {
       }
       particleTex = createSoftOrbTexture();
       ringTex = createRingTexture();
+      raysTex = createRaysTexture();
 
       ready = true;
       introStart = performance.now() / 1000;
@@ -2049,11 +2115,11 @@ export default function AeraExperience() {
           aria-modal="true"
           aria-label={inspectedSlide.label}
           onClick={() => setInspectedSlide(null)}
-          className="fixed inset-0 z-[80] bg-[#0d1422]/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          className="animate-backdrop-in fixed inset-0 z-[80] bg-[#0d1422]/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl bg-[#f3efe6] text-[#1a2233] rounded-3xl overflow-hidden shadow-2xl grid md:grid-cols-12"
+            className="animate-modal-in relative w-full max-w-3xl bg-[#f3efe6] text-[#1a2233] rounded-3xl overflow-hidden shadow-2xl grid md:grid-cols-12"
           >
             <button
               type="button"
