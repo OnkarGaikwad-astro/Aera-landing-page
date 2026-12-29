@@ -1,5 +1,5 @@
-import ForeverAera from "@/components/ForeverAera";
+import PassportLanding from "@/components/PassportLanding";
 
 export default function Home() {
-  return <ForeverAera />;
+  return <PassportLanding />;
 }

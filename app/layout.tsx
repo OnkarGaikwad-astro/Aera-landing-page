@@ -1,10 +1,22 @@
 import type { Metadata } from "next";
+import { Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-condensed",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
+
 export const metadata: Metadata = {
-  title: "Aera — Across Space & Time",
+  title: "Aera — Field Passport 2026",
   description:
-    "A fast, offline-first cross-platform messenger built with Flutter for Android & Web. Vault E2EE, Vanish Mode, Orbit Room Live Type & Draw, Aurex AI, and WebRTC Voice Calling.",
+    "An interactive field passport for Aera Messenger — Flutter, Supabase, WebRTC, Vault E2EE, Orbit Room & Aurex AI.",
 };
 
 export default function RootLayout({
@@ -13,7 +25,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="antialiased">
+    <html
+      lang="en"
+      className={`${barlowCondensed.variable} ${jetbrainsMono.variable} antialiased`}
+    >
       <body>{children}</body>
     </html>
   );
