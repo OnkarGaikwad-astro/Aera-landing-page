@@ -35,36 +35,32 @@ const GESTURES = [
 
 const TOTAL_PAGES = 7; // 0 = Front Cover, 1..6 = Spreads, 7 = Back Cover
 
-function easeInOutCubic(t: number) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
 export default function BuilderPassport() {
-  const [page, setPage] = useState(0);
-  const [flip, setFlip] = useState<{
-    from: number;
-    to: number;
-    dir: 1 | -1;
-    progress: number;
-  } | null>(null);
+  const [targetPage, setTargetPage] = useState(0);
+  const [renderPos, setRenderPos] = useState(0);
 
   const [activePillar, setActivePillar] = useState("ORBIT");
   const [screenIdx, setScreenIdx] = useState(0);
   const [stampedVisas, setStampedVisas] = useState<string[]>(["vault", "pgvector"]);
   const [gestureIdx, setGestureIdx] = useState(0);
   const [bookScale, setBookScale] = useState(1);
-  const [isMobile, setIsMobile] = useState(false);
 
+  const targetRef = useRef(0);
+  const posRef = useRef(0);
+  const velRef = useRef(0);
+  const wheelCooldownRef = useRef(0);
+
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const lastPtRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const updateScale = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const mobile = vw < 760;
-      setIsMobile(mobile);
       if (mobile) {
         const s = Math.min((vw - 28) / 430, (vh - 165) / 560, 1);
         setBookScale(Math.max(0.6, s));
@@ -78,38 +74,72 @@ export default function BuilderPassport() {
     return () => window.removeEventListener("resize", updateScale);
   }, []);
 
-  const goTo = useCallback(
-    (target: number) => {
-      const clamped = Math.max(0, Math.min(TOTAL_PAGES, target));
-      if (clamped === page || flip) return;
-      const dir: 1 | -1 = clamped > page ? 1 : -1;
-      const start = performance.now();
-      const duration = 520;
+  // Interruptible spring physics: never locks or feels stuck!
+  useEffect(() => {
+    let rafId = 0;
+    let lastTime = performance.now();
 
-      const tick = (now: number) => {
-        const raw = Math.min(1, (now - start) / duration);
-        const eased = easeInOutCubic(raw);
-        if (raw < 1) {
-          setFlip({ from: page, to: clamped, dir, progress: eased });
-          requestAnimationFrame(tick);
-        } else {
-          setFlip(null);
-          setPage(clamped);
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(0.04, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const dist = targetRef.current - posRef.current;
+      if (Math.abs(dist) < 0.001 && Math.abs(velRef.current) < 0.001) {
+        if (posRef.current !== targetRef.current) {
+          posRef.current = targetRef.current;
+          velRef.current = 0;
+          setRenderPos(posRef.current);
         }
-      };
-      requestAnimationFrame(tick);
-    },
-    [page, flip]
-  );
+        return;
+      }
+
+      const stiffness = 110;
+      const damping = 18;
+      const acc = stiffness * dist - damping * velRef.current;
+      velRef.current += acc * dt;
+      posRef.current = Math.max(0, Math.min(TOTAL_PAGES, posRef.current + velRef.current * dt));
+      setRenderPos(posRef.current);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const goTo = useCallback((target: number) => {
+    const clamped = Math.max(0, Math.min(TOTAL_PAGES, Math.round(target)));
+    targetRef.current = clamped;
+    setTargetPage(clamped);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") goTo(page + 1);
-      if (e.key === "ArrowLeft") goTo(page - 1);
+      if (e.key === "ArrowRight") goTo(targetRef.current + 1);
+      if (e.key === "ArrowLeft") goTo(targetRef.current - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, goTo]);
+  }, [goTo]);
+
+  // Horizontal trackpad / Shift+Wheel scrolling changes pages without ever blocking vertical scroll
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15 ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (Math.abs(horiz) < 12) return;
+
+      e.preventDefault();
+      const now = performance.now();
+      if (now - wheelCooldownRef.current < 210) return;
+      wheelCooldownRef.current = now;
+      goTo(targetRef.current + (horiz > 0 ? 1 : -1));
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [goTo]);
 
   // Draw starter curve whenever Spread 3 right is visible
   useEffect(() => {
@@ -124,7 +154,7 @@ export default function BuilderPassport() {
     ctx.moveTo(24, 95);
     ctx.quadraticCurveTo(110, 20, 205, 80);
     ctx.stroke();
-  }, [page, flip]);
+  }, [targetPage, renderPos]);
 
   const drawMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawingRef.current || !lastPtRef.current) return;
@@ -584,7 +614,7 @@ export default function BuilderPassport() {
                     {v.sub}
                   </div>
                   {stamped && (
-                    <span className="absolute top-2 right-2 font-mono text-[8px] px-1.5 py-0.5 rounded border border-[#181a1f] -rotate-12 font-bold">
+                    <span className="animate-stamp-pop absolute top-2 right-2 font-mono text-[8px] px-1.5 py-0.5 rounded border border-[#181a1f] font-bold">
                       OK
                     </span>
                   )}
@@ -724,88 +754,85 @@ export default function BuilderPassport() {
     </div>
   );
 
-  // Determine what static left & right pages sit under the turning sheet
-  const isFlipping = flip !== null;
-  const effectivePage = flip ? flip.to : page;
+  // Derive continuous book state from `renderPos` (0..7)
+  const baseIdx = Math.min(TOTAL_PAGES - 1, Math.floor(renderPos));
+  const frac = renderPos - baseIdx;
+  const isTurning = frac > 0.002 && frac < 0.998;
+  const settledPage = Math.round(renderPos);
 
   let leftStatic: React.ReactNode = null;
   let rightStatic: React.ReactNode = null;
-
-  if (!flip) {
-    if (page === 0) {
-      rightStatic = renderRightFace(0);
-    } else if (page === TOTAL_PAGES) {
-      leftStatic = renderBackCover();
-    } else {
-      leftStatic = renderLeftFace(page);
-      rightStatic = renderRightFace(page);
-    }
-  } else if (flip.dir === 1) {
-    // Turning forward: left keeps `flip.from` (if > 0), right shows `flip.to` (if < 7)
-    leftStatic = flip.from > 0 ? renderLeftFace(flip.from) : null;
-    rightStatic = flip.to < TOTAL_PAGES ? renderRightFace(flip.to) : null;
-  } else {
-    // Turning backward: left shows `flip.to` (if > 0), right keeps `flip.from` (if < 7)
-    leftStatic = flip.to > 0 ? renderLeftFace(flip.to) : null;
-    rightStatic = flip.from < TOTAL_PAGES ? renderRightFace(flip.from) : null;
-  }
-
-  // Compute turning sheet angle & face (never mirrored!)
   let turningNode: React.ReactNode = null;
   let turningAngle = 0;
   let turningOnLeft = false;
 
-  if (flip) {
-    if (flip.dir === 1) {
-      if (flip.progress < 0.5) {
-        turningOnLeft = false;
-        turningAngle = -flip.progress * 180;
-        turningNode = renderRightFace(flip.from);
-      } else {
-        turningOnLeft = true;
-        turningAngle = (1 - flip.progress) * 180;
-        turningNode = flip.to === TOTAL_PAGES ? renderBackCover() : renderLeftFace(flip.to);
-      }
+  if (!isTurning) {
+    if (settledPage === 0) {
+      rightStatic = renderRightFace(0);
+    } else if (settledPage === TOTAL_PAGES) {
+      leftStatic = renderBackCover();
     } else {
-      if (flip.progress < 0.5) {
-        turningOnLeft = true;
-        turningAngle = flip.progress * 180;
-        turningNode = flip.from === TOTAL_PAGES ? renderBackCover() : renderLeftFace(flip.from);
-      } else {
-        turningOnLeft = false;
-        turningAngle = -(1 - flip.progress) * 180;
-        turningNode = renderRightFace(flip.to);
-      }
+      leftStatic = renderLeftFace(settledPage);
+      rightStatic = renderRightFace(settledPage);
+    }
+  } else {
+    leftStatic = baseIdx > 0 ? renderLeftFace(baseIdx) : null;
+    rightStatic = baseIdx + 1 < TOTAL_PAGES ? renderRightFace(baseIdx + 1) : null;
+
+    if (frac < 0.5) {
+      turningOnLeft = false;
+      turningAngle = -frac * 180;
+      turningNode = renderRightFace(baseIdx);
+    } else {
+      turningOnLeft = true;
+      turningAngle = (1 - frac) * 180;
+      turningNode =
+        baseIdx + 1 === TOTAL_PAGES ? renderBackCover() : renderLeftFace(baseIdx + 1);
     }
   }
 
-  // Center closed cover or closed back cover smoothly
+  // Smoothly interpolate closed-cover centering during 0->1 and 6->7 transitions
   const closedShift =
-    effectivePage === 0 ? -215 : effectivePage === TOTAL_PAGES ? 215 : 0;
+    renderPos < 1
+      ? -215 * (1 - renderPos)
+      : renderPos > TOTAL_PAGES - 1
+      ? 215 * (renderPos - (TOTAL_PAGES - 1))
+      : 0;
 
   return (
     <div
+      ref={stageRef}
       className="relative w-full py-12 sm:py-16 flex flex-col items-center justify-center overflow-hidden select-none"
     >
-
       {/* Book Stage */}
       <div
-        className="relative z-10 flex items-center justify-center"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("canvas, button, a")) return;
+          swipeStartRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          if (!swipeStartRef.current) return;
+          const dx = e.clientX - swipeStartRef.current.x;
+          const dy = e.clientY - swipeStartRef.current.y;
+          swipeStartRef.current = null;
+          if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+            goTo(targetRef.current + (dx < 0 ? 1 : -1));
+          }
+        }}
+        className="relative z-10 flex items-center justify-center touch-pan-y"
         style={{
           transform: `scale(${bookScale})`,
         }}
       >
         <div
-          className="relative w-[860px] h-[560px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="relative w-[860px] h-[560px]"
           style={{
             perspective: "2000px",
-            transform: isMobile
-              ? `translateX(${effectivePage === 0 ? -215 : effectivePage === TOTAL_PAGES ? 215 : 0}px)`
-              : `translateX(${closedShift}px)`,
+            transform: `translateX(${closedShift}px)`,
           }}
         >
           {/* Peeking Bookmarks behind open book */}
-          {effectivePage > 0 && effectivePage < TOTAL_PAGES && (
+          {renderPos > 0.3 && renderPos < TOTAL_PAGES - 0.3 && (
             <>
               <div className="absolute -top-6 left-[460px] w-28 h-8 rounded-t-md bg-[#e8e3d8] border border-black/10 px-2.5 py-1 font-serif-editorial text-[10px] text-[#181a1f]/75 shadow-sm">
                 Greetings from
@@ -818,21 +845,20 @@ export default function BuilderPassport() {
 
           {/* Drop Shadow */}
           <div
-            className="absolute top-6 bottom-2 rounded-3xl bg-black/45 blur-2xl transition-all duration-500 pointer-events-none"
+            className="absolute top-6 bottom-2 rounded-3xl bg-black/45 blur-2xl pointer-events-none"
             style={{
-              left: effectivePage === 0 ? "435px" : "8px",
-              right: effectivePage === TOTAL_PAGES ? "435px" : "8px",
+              left: renderPos < 0.5 ? "435px" : "8px",
+              right: renderPos > TOTAL_PAGES - 0.5 ? "435px" : "8px",
             }}
           />
 
           {/* Left Static Page */}
           {leftStatic && (
             <div
-              onClick={() => !isFlipping && goTo(page - 1)}
+              onClick={() => goTo(targetRef.current - 1)}
               className="absolute top-0 left-0 w-[430px] h-[560px] cursor-pointer shadow-xl"
             >
               {leftStatic}
-              {/* Center gutter shadow */}
               <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black/15 to-transparent" />
             </div>
           )}
@@ -840,19 +866,18 @@ export default function BuilderPassport() {
           {/* Right Static Page */}
           {rightStatic && (
             <div
-              onClick={() => !isFlipping && goTo(page + 1)}
+              onClick={() => goTo(targetRef.current + 1)}
               className="absolute top-0 right-0 w-[430px] h-[560px] cursor-pointer shadow-xl"
             >
               {rightStatic}
-              {/* Center gutter shadow */}
-              {effectivePage > 0 && (
+              {renderPos > 0.5 && (
                 <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/15 to-transparent" />
               )}
             </div>
           )}
 
           {/* Spine Thread Stitches when open */}
-          {effectivePage > 0 && effectivePage < TOTAL_PAGES && (
+          {renderPos > 0.5 && renderPos < TOTAL_PAGES - 0.5 && (
             <div className="pointer-events-none absolute top-6 bottom-6 left-1/2 -translate-x-1/2 w-[2px] z-20 flex flex-col justify-between py-6">
               {[0, 1, 2, 3, 4, 5].map((st) => (
                 <span key={st} className="w-2.5 h-[2px] -ml-[4px] bg-white/80 rounded-full shadow-sm" />
@@ -861,7 +886,7 @@ export default function BuilderPassport() {
           )}
 
           {/* Active 3D Turning Page (swaps cleanly at 90° — never mirrored!) */}
-          {flip && turningNode && (
+          {isTurning && turningNode && (
             <div
               className="absolute top-0 w-[430px] h-[560px] z-30 shadow-2xl pointer-events-none"
               style={{
@@ -871,47 +896,82 @@ export default function BuilderPassport() {
               }}
             >
               {turningNode}
+              <div
+                className="pointer-events-none absolute inset-0 rounded-2xl"
+                style={{
+                  background: turningOnLeft
+                    ? `linear-gradient(to left, rgba(0,0,0,${(1 - Math.abs(frac - 0.5) * 2) * 0.24}), transparent 45%)`
+                    : `linear-gradient(to right, rgba(0,0,0,${(1 - Math.abs(frac - 0.5) * 2) * 0.24}), transparent 45%)`,
+                }}
+              />
             </div>
           )}
         </div>
       </div>
 
-      {/* Bottom Interactive Controls */}
-      <div className="relative z-20 mt-6 flex items-center gap-2 sm:gap-3 px-4 py-2 rounded-full bg-black/35 backdrop-blur-md border border-white/15 text-white">
-        <button
-          type="button"
-          onClick={() => goTo(page - 1)}
-          disabled={page === 0 || isFlipping}
-          className="px-2.5 py-1 text-xs font-mono disabled:opacity-30 hover:text-[#7dd3fc] transition-colors"
-        >
-          &larr; PREV
-        </button>
+      {/* Bottom Interactive Controls + Horizontal Scrubber */}
+      <div className="relative z-20 mt-6 flex flex-col items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-3 px-4 py-2 rounded-full bg-black/35 backdrop-blur-md border border-white/15 text-white">
+          <button
+            type="button"
+            onClick={() => goTo(targetPage - 1)}
+            disabled={targetPage === 0}
+            className="px-2.5 py-1 text-xs font-mono disabled:opacity-30 hover:text-[#7dd3fc] transition-colors"
+          >
+            &larr; PREV
+          </button>
 
-        <div className="flex items-center gap-1">
-          {["Cover", "01", "02", "03", "04", "05", "06", "Back"].map((lbl, idx) => (
-            <button
-              key={lbl}
-              type="button"
-              onClick={() => goTo(idx)}
-              className={`px-2 py-0.5 rounded-full font-mono text-[10px] transition-all ${
-                page === idx
-                  ? "bg-white text-[#181a1f] font-bold"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
+          <div className="flex items-center gap-1">
+            {["Cover", "01", "02", "03", "04", "05", "06", "Back"].map((lbl, idx) => (
+              <button
+                key={lbl}
+                type="button"
+                onClick={() => goTo(idx)}
+                className={`px-2 py-0.5 rounded-full font-mono text-[10px] transition-all ${
+                  targetPage === idx
+                    ? "bg-white text-[#181a1f] font-bold scale-105"
+                    : "text-white/75 hover:text-white"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => goTo(targetPage + 1)}
+            disabled={targetPage === TOTAL_PAGES}
+            className="px-2.5 py-1 text-xs font-mono disabled:opacity-30 hover:text-[#7dd3fc] transition-colors"
+          >
+            NEXT &rarr;
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => goTo(page + 1)}
-          disabled={page === TOTAL_PAGES || isFlipping}
-          className="px-2.5 py-1 text-xs font-mono disabled:opacity-30 hover:text-[#7dd3fc] transition-colors"
-        >
-          NEXT &rarr;
-        </button>
+        {/* Continuous Horizontal Scrubber */}
+        <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-black/20 border border-white/10 text-white/75">
+          <span className="font-mono text-[9px] tracking-widest uppercase">
+            Scroll / Drag Horizontally
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={TOTAL_PAGES}
+            step={0.01}
+            value={renderPos}
+            aria-label="Scrub passport pages horizontally"
+            onChange={(e) => {
+              const v = parseFloat(e.target.value);
+              targetRef.current = v;
+              posRef.current = v;
+              velRef.current = 0;
+              setRenderPos(v);
+              setTargetPage(Math.round(v));
+            }}
+            onPointerUp={() => goTo(Math.round(posRef.current))}
+            className="w-32 sm:w-44 accent-[#f4c430] cursor-ew-resize"
+          />
+        </div>
       </div>
     </div>
   );

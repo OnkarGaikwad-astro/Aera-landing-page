@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Download, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import { ArrowUpRight, ArrowLeft, ArrowRight, Download, Menu, X } from "lucide-react";
 import BuilderPassport from "@/components/BuilderPassport";
 
 const SCREENS = [
@@ -55,7 +55,27 @@ const GESTURES = [
 
 export default function PassportLanding() {
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [zoomScreen, setZoomScreen] = useState<(typeof SCREENS)[number] | null>(null);
+  const [zoomIdx, setZoomIdx] = useState<number | null>(null);
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
+  useEffect(() => {
+    if (zoomIdx === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomIdx(null);
+      if (e.key === "ArrowRight") setZoomIdx((i) => (i === null ? null : (i + 1) % SCREENS.length));
+      if (e.key === "ArrowLeft") setZoomIdx((i) => (i === null ? null : (i - 1 + SCREENS.length) % SCREENS.length));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomIdx]);
+
+  const zoomScreen = zoomIdx !== null ? SCREENS[zoomIdx] : null;
 
   return (
     <div
@@ -96,7 +116,12 @@ export default function PassportLanding() {
 
       {/* ==================== NAVBAR ==================== */}
       <header className="sticky top-0 z-40 px-4 sm:px-8 pt-4">
-        <div className="max-w-6xl mx-auto rounded-2xl bg-[#f5f2eb]/95 backdrop-blur-md border border-black/10 shadow-lg px-4 sm:px-6 py-2.5 flex items-center justify-between text-[#181a1f]">
+        <div className="max-w-6xl mx-auto rounded-2xl bg-[#f5f2eb]/95 backdrop-blur-md border border-black/10 shadow-lg overflow-hidden text-[#181a1f]">
+          <motion.div
+            style={{ scaleX }}
+            className="h-[2.5px] w-full origin-left bg-gradient-to-r from-[#3649d9] via-[#e95d62] to-[#f4c430]"
+          />
+          <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-2.5">
             <img
               src="/logo.png"
@@ -152,6 +177,7 @@ export default function PassportLanding() {
             >
               {mobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
+          </div>
           </div>
         </div>
 
@@ -354,7 +380,7 @@ export default function PassportLanding() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.4, delay: idx * 0.05 }}
-                onClick={() => setZoomScreen(scr)}
+                onClick={() => setZoomIdx(idx)}
                 className="group cursor-pointer bg-white rounded-2xl p-4 shadow-md hover:shadow-2xl border border-black/5 transition-all hover:-translate-y-1.5"
               >
                 <div className="flex items-center justify-between mb-3">
@@ -395,7 +421,14 @@ export default function PassportLanding() {
 
         <div className="grid md:grid-cols-3 gap-6">
           {/* Coral Card */}
-          <div className="rounded-3xl bg-[#e95d62] paper-grain text-[#181a1f] p-8 shadow-xl flex flex-col justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.45 }}
+            whileHover={{ y: -4 }}
+            className="rounded-3xl bg-[#e95d62] paper-grain text-[#181a1f] p-8 shadow-xl flex flex-col justify-between transition-shadow hover:shadow-2xl"
+          >
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-[#181a1f] text-white font-mono text-[10px]">
                 SECURITY &amp; PRIVACY
@@ -414,10 +447,17 @@ export default function PassportLanding() {
             <div className="mt-6 pt-4 border-t border-black/15 font-mono text-[10px] tracking-wider uppercase">
               enc:v1 &bull; VanishService.sweepNow()
             </div>
-          </div>
+          </motion.div>
 
           {/* Mustard Card */}
-          <div className="rounded-3xl bg-[#f4c430] paper-grain text-[#181a1f] p-8 shadow-xl flex flex-col justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.45, delay: 0.08 }}
+            whileHover={{ y: -4 }}
+            className="rounded-3xl bg-[#f4c430] paper-grain text-[#181a1f] p-8 shadow-xl flex flex-col justify-between transition-shadow hover:shadow-2xl"
+          >
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-[#181a1f] text-white font-mono text-[10px]">
                 AUREX AI &amp; SEARCH
@@ -436,10 +476,17 @@ export default function PassportLanding() {
             <div className="mt-6 pt-4 border-t border-black/15 font-mono text-[10px] tracking-wider uppercase">
               GlobalKey Jump &bull; 1.2s Highlight Pulse
             </div>
-          </div>
+          </motion.div>
 
           {/* Cobalt Card */}
-          <div className="rounded-3xl bg-[#3f51e5] paper-grain text-white p-8 shadow-xl flex flex-col justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.45, delay: 0.16 }}
+            whileHover={{ y: -4 }}
+            className="rounded-3xl bg-[#3f51e5] paper-grain text-white p-8 shadow-xl flex flex-col justify-between transition-shadow hover:shadow-2xl"
+          >
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-white text-[#181a1f] font-mono text-[10px]">
                 REALTIME &amp; VOICE
@@ -458,7 +505,7 @@ export default function PassportLanding() {
             <div className="mt-6 pt-4 border-t border-white/20 font-mono text-[10px] tracking-wider uppercase">
               Hive Outbox &bull; Paper Plane Refresh
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Gestures Paper Strip */}
@@ -631,26 +678,28 @@ export default function PassportLanding() {
 
       {/* ==================== SCREEN ZOOM MODAL ==================== */}
       <AnimatePresence>
-        {zoomScreen && (
+        {zoomScreen && zoomIdx !== null && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setZoomScreen(null)}
+            onClick={() => setZoomIdx(null)}
             className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              key={zoomScreen.src}
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
               className="relative w-fit max-w-[92vw] bg-[#f5f2eb] text-[#181a1f] rounded-3xl p-4 shadow-2xl"
             >
               <button
                 type="button"
-                onClick={() => setZoomScreen(null)}
+                onClick={() => setZoomIdx(null)}
                 aria-label="Close"
-                className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#181a1f] text-white flex items-center justify-center shadow-lg"
+                className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#181a1f] text-white flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -658,12 +707,30 @@ export default function PassportLanding() {
                 <img
                   src={zoomScreen.src}
                   alt={zoomScreen.name}
-                  className="max-h-[72vh] w-auto object-contain block"
+                  className="max-h-[70vh] w-auto object-contain block"
                 />
               </div>
-              <div className="mt-3 text-center">
-                <h4 className="font-condensed text-2xl font-bold">{zoomScreen.name}</h4>
-                <p className="text-xs text-[#181a1f]/70 mt-1">{zoomScreen.desc}</p>
+              <div className="mt-3 flex items-center justify-between gap-4 px-1">
+                <button
+                  type="button"
+                  onClick={() => setZoomIdx((zoomIdx - 1 + SCREENS.length) % SCREENS.length)}
+                  aria-label="Previous screen"
+                  className="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <div className="text-center">
+                  <h4 className="font-condensed text-xl font-bold leading-none">{zoomScreen.name}</h4>
+                  <p className="text-[11px] text-[#181a1f]/70 mt-1">{zoomScreen.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomIdx((zoomIdx + 1) % SCREENS.length)}
+                  aria-label="Next screen"
+                  className="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center transition-colors"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
             </motion.div>
           </motion.div>

@@ -34,12 +34,32 @@
 html, body {
   margin: 0;
   padding: 0;
+  scroll-behavior: smooth;
   background-color: #23573f;
   color: #181a1f;
   font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+@keyframes stampPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+.animate-stamp-pop {
+  animation: stampPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .font-serif-editorial {
